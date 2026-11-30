@@ -315,39 +315,97 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
   white-space: nowrap;
 }
 
-/* ---------- 模組 4：問題詳情卡 + 錄音橫幅 ---------- */
+/* ---------- 模組 4：問題詳情卡 + 錄音橫幅 ----------
+   三層結構：Header（Badge + 44×44 關閉）/ Body（提問正文）/ Footer（動作鈕）。
+   卡片掛在 .app-shell 內用 absolute 跟隨 430px 手機殼，並以高 z-index 壓過底導航。 */
 .ask-card {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: absolute;
+  left: 12px;
+  right: 12px;
   bottom: calc(var(--vtn-nav-h) + 12px);
-  z-index: 1180;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 16px 18px;
-  border: 2px solid var(--ask-amber);
-  border-radius: 16px;
-  background: var(--ask-amber-light);
-  box-shadow: 0 14px 34px -18px rgba(28, 45, 36, 0.7);
+  z-index: 1300;
+  max-width: none;
+  margin: 0;
+  border: 1px solid rgba(176, 132, 74, 0.24);
+  border-radius: 18px;
+  background: #FFF9F2;
+  box-shadow: 0 20px 48px -18px rgba(28, 45, 36, 0.52),
+              0 2px 8px rgba(28, 45, 36, 0.06);
+  overflow: hidden;
   display: none;
 }
-.ask-card.is-open { display: block; }
+.ask-card.is-open {
+  display: block;
+  animation: ask-card-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ask-card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ask-card__head {
+  position: relative;
+  padding: 14px 60px 0 14px;
+  min-height: 46px;
+}
+.ask-card__badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .ask-card__badge {
-  margin: 0 0 8px;
-  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(28, 45, 36, 0.06);
+  color: var(--muted);
+  font-size: 0.8125rem;
   font-weight: 700;
+  line-height: 1.2;
+}
+.ask-card__badge--status {
+  background: rgba(217, 119, 6, 0.14);
   color: var(--ask-amber-deep);
 }
-.ask-card__text {
-  margin: 0 0 14px;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--ink-body);
+.ask-card__close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.05rem;
+  cursor: pointer;
 }
+.ask-card__close:hover { background: rgba(28, 45, 36, 0.07); }
+
+.ask-card__body { padding: 8px 16px 12px; }
+.ask-card__title {
+  margin: 0 0 6px;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--forest);
+}
+.ask-card__text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-body);
+  overflow-wrap: anywhere;
+}
+.ask-card__foot { padding: 0 16px 16px; }
 .ask-card__answer {
   width: 100%;
   min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 12px;
   background: var(--forest);
@@ -356,18 +414,11 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
   font-weight: 800;
   cursor: pointer;
 }
-.ask-card__close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ask-amber-deep);
-  font-size: 1.125rem;
-  cursor: pointer;
+.ask-card__answer span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vtn-ask-banner {

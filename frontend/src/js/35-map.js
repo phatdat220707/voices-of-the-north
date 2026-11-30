@@ -1,10 +1,13 @@
 /* =============================================================================
- * 35-map — 故事地圖（MapLibre GL JS 3D 主引擎 + Leaflet 2D 兜底）
+ * 35-map — 故事地圖（Mapbox GL JS 3D 主引擎 + MapLibre/OpenFreeMap 降級 + Leaflet 2D 兜底）
  * -----------------------------------------------------------------------------
- * 為什麼是 MapLibre 而不是 Mapbox：
- *   * 同樣做到 2D/3D、pitch、建築擠出，但不需要 access token；
- *   * 底圖用 OpenFreeMap（免費、無 key），Mapbox 免費額度用完會即場斷圖；
- *   * 失敗時自動退回 Leaflet + OSM，再失敗才用手繪示意圖，路演不會開天窗。
+ * 引擎優先順序（任何一層失敗都不會白屏）：
+ *   1. Mapbox GL JS + mapbox://styles/mapbox/standard（需 public token，由 config.js 提供）
+ *   2. MapLibre GL JS + OpenFreeMap（無 key，Mapbox 失敗／超時／無 token 時自動降級）
+ *   3. Leaflet + OSM（WebGL 不可用時的最後 2D 兜底）
+ *
+ * Token 安全：public token 只存於 .env（git 忽略），建置時注入 frontend/config.js
+ *   （git 忽略）成為 window.VTN_MAPBOX_TOKEN；原始碼與單檔 HTML 都不含任何 token。
  *
  * 私隱：
  *   * 只畫約 800 米模糊圈，永不顯示精確 GPS；
@@ -22,21 +25,29 @@
   var VTN = window.VTN;
   var U = VTN.util;
 
+  var MAPBOX_VERSION = '3.9.0';
+  var MAPBOX_CDN = 'https://api.mapbox.com/mapbox-gl-js/v' + MAPBOX_VERSION + '/';
+  var MAPBOX_STYLE = 'mapbox://styles/mapbox/standard';
   var MAPLIBRE_VERSION = '4.7.1';
   var MAPLIBRE_CDN = 'https://cdn.jsdelivr.net/npm/maplibre-gl@' + MAPLIBRE_VERSION + '/dist/';
   var DEFAULT_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
   var LEAFLET_VERSION = '1.9.4';
   var LEAFLET_CDN = 'https://cdn.jsdelivr.net/npm/leaflet@' + LEAFLET_VERSION + '/dist/';
   var HK_CENTER = [114.085, 22.468];
+  /* Mapbox Standard 首次載入 style/sprite/glyph 實測約 20 秒，5 秒硬超時會誤殺
+     （只有 error 事件即時降級）；這裡給 25 秒上限，仍然「失敗/報錯立刻回退」。 */
+  var MAPBOX_TIMEOUT_MS = 25000; // Mapbox load 逾時上限 → 降級 MapLibre
   var STYLE_TIMEOUT_MS = 11000;
   var LOAD_TIMEOUT_MS = 12000;
   var PIN_MIN_ZOOM = 9.4;
 
   var el = null;
-  var ml = null;                 // MapLibre 實例
+  var ml = null;                 // GL 實例（Mapbox 或 MapLibre，API 相容共用）
   var leaflet = null;            // Leaflet 實例（兜底）
   var leafletLayer = null;
-  var engine = 'idle';           // idle | loading | maplibre | leaflet | failed
+  var engine = 'idle';           // idle | loading | mapbox | maplibre | leaflet | failed
+  var glLib = null;              // 當前 GL 全域物件：window.mapboxgl 或 window.maplibregl
+  var fallbackRequested = false; // 防止超時與 error 事件重複觸發降級
   var markers = {};
   var is3D = false;
   var booted = false;
@@ -169,13 +180,132 @@
     if (loading) loading.classList.add('is-hidden');
   }
 
+  /* GL 引擎統一判斷：Mapbox 與 MapLibre 共用 ml 實例與圖層 API */
+  function isGl() {
+    return (engine === 'mapbox' || engine === 'maplibre') && !!ml;
+  }
+  function mapboxToken() {
+    var token = window.VTN_MAPBOX_TOKEN;
+    return typeof token === 'string' ? token.trim() : '';
+  }
+
+  /* -------- Mapbox 主引擎（失敗／無 token → 降級 MapLibre） -------- */
+  function createMapbox() {
+    var token = mapboxToken();
+    if (!token || token.indexOf('pk.') !== 0) {
+      if (window.console) console.warn('[VTN] Mapbox token missing/invalid — falling back to OpenFreeMap');
+      createMapLibre();
+      return;
+    }
+
+    engine = 'loading';
+    fallbackRequested = false;
+    loadCss(MAPBOX_CDN + 'mapbox-gl.css', 'mapbox-css');
+
+    loadScript(MAPBOX_CDN + 'mapbox-gl.js', 'mapbox-js').then(function () {
+      if (!window.mapboxgl) throw new Error('mapboxgl-missing');
+      window.mapboxgl.accessToken = token;
+      if (window.mapboxgl.supported && !window.mapboxgl.supported({ failIfMajorPerformanceCaveat: false })) {
+        throw new Error('webgl-unsupported');
+      }
+      if (fallbackRequested) return;
+
+      var loaded = false;
+      var styleUrl = window.VTN_MAP_STYLE || MAPBOX_STYLE;
+      glLib = window.mapboxgl;
+      ml = new window.mapboxgl.Map({
+        container: el,
+        style: styleUrl,
+        center: HK_CENTER,
+        zoom: 12,
+        pitch: 0,
+        bearing: 0,
+        maxPitch: 70,
+        attributionControl: false,
+        dragRotate: true,
+        antialias: true
+      });
+
+      /* 載入上限 25 秒（Standard 首次約 20 秒）；error 事件即時降級 */
+      var bootTimer = setTimeout(function () {
+        if (!loaded) fallbackToMapLibre('mapbox-timeout');
+      }, MAPBOX_TIMEOUT_MS);
+
+      ml.on('load', function () {
+        if (fallbackRequested) return;
+        loaded = true;
+        clearTimeout(bootTimer);
+        engine = 'mapbox';
+        el.classList.add('is-ready');
+        el.classList.remove('is-failed');
+        hideLoading();
+        setNote('atlas.tiles.mapbox');
+        addStorySources();
+        render(true);
+        fitAll();
+        ml.on('moveend', updateViewportCount);
+        ml.on('zoom', syncPinVisibility);
+        ml.on('click', onGlClick);
+        updateViewportCount();
+      });
+
+      ml.on('error', function (event) {
+        var message = event && event.error ? String(event.error.message || '') : '';
+        if (!loaded) {
+          if (window.console) console.warn('[VTN] mapbox error — fallback to OpenFreeMap', message);
+          clearTimeout(bootTimer);
+          fallbackToMapLibre('mapbox-error');
+        } else if (window.console) {
+          console.warn('[VTN] mapbox tile warning', message);
+        }
+      });
+    }).catch(function (error) {
+      if (window.console) console.warn('[VTN] mapbox unavailable', error && error.message);
+      fallbackToMapLibre('mapbox-load-failed');
+    });
+  }
+
+  /* MapLibre 降級（無 key，OpenFreeMap）；再失敗才到 Leaflet */
+  function fallbackToMapLibre(reason) {
+    if (fallbackRequested || engine === 'maplibre' || engine === 'leaflet' || engine === 'failed') return;
+    fallbackRequested = true;
+    if (window.console) console.warn('[VTN] map engine fallback → MapLibre/OpenFreeMap:', reason);
+    if (ml) { try { ml.remove(); } catch (e) { /* ignore */ } ml = null; }
+    markers = {};
+    createMapLibre();
+  }
+
+  function onGlClick(event) {
+    var features = [];
+    try {
+      features = ml.queryRenderedFeatures(event.point, { layers: ['vtn-cluster'] });
+    } catch (e) { features = []; }
+    if (features.length) {
+      if (VTN.metrics) VTN.metrics.track('cluster.click', {
+        count: Number(features[0].properties.point_count) || 0,
+        zoom: ml.getZoom(), engine: engine
+      });
+      var clusterId = features[0].properties.cluster_id;
+      var source = ml.getSource('vtn-stories');
+      if (source && source.getClusterExpansionZoom) {
+        source.getClusterExpansionZoom(clusterId).then(function (zoom) {
+          ml.easeTo({ center: features[0].geometry.coordinates, zoom: zoom + 0.2, duration: 620 });
+        }).catch(function () { /* ignore */ });
+      }
+      return;
+    }
+    if (VTN.sheet && VTN.sheet.isOpen()) VTN.sheet.close('map');
+  }
+
   function createMapLibre() {
     engine = 'loading';
+    fallbackRequested = false;
     var styleUrl = window.VTN_MAP_STYLE || DEFAULT_STYLE;
     loadCss(MAPLIBRE_CDN + 'maplibre-gl.css', 'maplibre-css');
 
     loadScript(MAPLIBRE_CDN + 'maplibre-gl.js', 'maplibre-js').then(function () {
       if (!window.maplibregl) throw new Error('maplibre-missing');
+      glLib = window.maplibregl;
       if (window.maplibregl.supported && !window.maplibregl.supported({ failIfMajorPerformanceCaveat: false })) {
         throw new Error('webgl-unsupported');
       }
@@ -221,32 +351,7 @@
         }
       });
 
-      ml.on('click', function (event) {
-        var features = [];
-        try {
-          features = ml.queryRenderedFeatures(event.point, { layers: ['vtn-cluster'] });
-        } catch (e) { features = []; }
-        if (features.length) {
-          /* 低縮放聚合氣泡：展開視角，不算「點開故事」 */
-          if (VTN.metrics) VTN.metrics.track('cluster.click', {
-            count: Number(features[0].properties.point_count) || 0,
-            zoom: ml.getZoom(), engine: 'maplibre'
-          });
-          var clusterId = features[0].properties.cluster_id;
-          var source = ml.getSource('vtn-stories');
-          if (source && source.getClusterExpansionZoom) {
-            source.getClusterExpansionZoom(clusterId).then(function (zoom) {
-              ml.easeTo({
-                center: features[0].geometry.coordinates,
-                zoom: zoom + 0.2,
-                duration: 620
-              });
-            }).catch(function () { /* ignore */ });
-          }
-          return;
-        }
-        if (VTN.sheet && VTN.sheet.isOpen()) VTN.sheet.close('map');
-      });
+      ml.on('click', onGlClick);
 
       ml.on('zoom', syncPinVisibility);
     }).catch(function (error) {
@@ -359,6 +464,16 @@
 
   function add3DBuildings() {
     if (!ml || ml.getLayer('vtn-buildings-3d')) return;
+    if (engine === 'mapbox') {
+      /* Mapbox Standard 內建 3D 建築（slot 系統），getStyle() 不暴露 vector source。
+         開啟內建 3D 物件即可，自訂 fill-extrusion 圖層在 Standard 下不適用。 */
+      try {
+        if (ml.setConfigProperty) ml.setConfigProperty('basemap', 'show3dObjects', true);
+      } catch (e) {
+        if (window.console) console.warn('[VTN] mapbox 3D objects config skipped', e);
+      }
+      return;
+    }
     var style = ml.getStyle();
     if (!style || !style.sources) return;
     var sourceId = null;
@@ -496,7 +611,7 @@
   function trackPinClick(storyId, kind) {
     if (!VTN.metrics) return;
     var zoom = 0;
-    if (engine === 'maplibre' && ml) zoom = ml.getZoom();
+    if (isGl()) zoom = ml.getZoom();
     else if (engine === 'leaflet' && leaflet) zoom = leaflet.getZoom();
     var meta = { zoom: zoom, engine: engine };
     if (kind === 'group') {
@@ -542,7 +657,7 @@
       var marker = markers[story.id];
       if (!marker) {
         var node = pinElement(story, groups[story.id]);
-        marker = new window.maplibregl.Marker({ element: node, anchor: 'bottom' })
+        marker = new glLib.Marker({ element: node, anchor: 'bottom' })
           .setLngLat([story.location.lng, story.location.lat])
           .addTo(ml);
         markers[story.id] = marker;
@@ -630,7 +745,7 @@
   }
 
   function render(forceFit) {
-    if (engine !== 'maplibre' || !ml) return;
+    if (!isGl()) return;
     if (ml.getSource('vtn-stories')) {
       ml.getSource('vtn-stories').setData(storiesGeoJson());
     }
@@ -666,7 +781,7 @@
   function focusStory(storyId) {
     var story = VTN.stories.get(storyId);
     if (!story || !story.location) return;
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       var sheetOpen = VTN.sheet && VTN.sheet.isOpen();
       ml.flyTo({
         center: [story.location.lng, story.location.lat],
@@ -692,7 +807,7 @@
     var list = (ids || []).map(function (id) { return VTN.stories.get(id); })
       .filter(function (story) { return story && story.location; });
     if (!list.length) return;
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       ml.fitBounds(boundsOf(list), {
         padding: { top: 168, bottom: 236, left: 54, right: 54 },
         duration: 700,
@@ -728,7 +843,7 @@
 
   function set3D(next) {
     is3D = !!next;
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       if (is3D) {
         add3DBuildings();
         /* 3D 要有樓宇才成立：聚焦到最接近市鎮的故事，俯仰 55° 展示山形與樓群 */
@@ -780,7 +895,7 @@
 
   function cycleScene() {
     var stops = sceneStops();
-    if (!stops.length || engine !== 'maplibre' || !ml) return null;
+    if (!stops.length || !isGl()) return null;
     sceneIndex = (sceneIndex + 1) % stops.length;
     var stop = stops[sceneIndex];
     is3D = true;
@@ -810,7 +925,7 @@
 
   /* 問答與地圖共用同一個視口範圍，避免「來源數量」口徑分叉 */
   function currentBbox() {
-    var map = engine === 'maplibre' ? ml : engine === 'leaflet' ? leaflet : null;
+    var map = isGl() ? ml : engine === 'leaflet' ? leaflet : null;
     if (!map) return null;
     var b = map.getBounds();
     return [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]];
@@ -934,7 +1049,7 @@
       else if (engine === 'leaflet' && leaflet) leaflet.zoomOut();
     });
     if (reset) reset.addEventListener('click', function () {
-      if (engine === 'maplibre' && ml) {
+      if (isGl()) {
         ml.easeTo({ pitch: is3D ? 48 : 0, bearing: is3D ? -14 : 0, duration: 600 });
         fitAll();
       } else if (engine === 'leaflet' && leaflet) {
@@ -956,8 +1071,8 @@
   function ensureVisible() {
     el = el || byId('vtnMap');
     if (!el) return;
-    if (engine === 'idle') { createMapLibre(); return; }
-    if (engine === 'maplibre' && ml) {
+    if (engine === 'idle') { createMapbox(); return; }
+    if (isGl()) {
       setTimeout(function () { try { ml.resize(); } catch (e) { /* ignore */ } }, 30);
     } else if (engine === 'leaflet' && leaflet) {
       setTimeout(function () { try { leaflet.invalidateSize(); } catch (e) { /* ignore */ } }, 30);
@@ -972,7 +1087,7 @@
     state.mode = (next && next.mode) || 'map';
     state.eraYear = next && next.eraYear !== undefined ? next.eraYear : null;
 
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       if (previousMode !== state.mode) {
         setTimeout(function () { try { ml.resize(); } catch (e) { /* ignore */ } }, 30);
       }
@@ -990,6 +1105,8 @@
     if (leaflet) { try { leaflet.remove(); } catch (e) { /* ignore */ } }
     ml = null;
     leaflet = null;
+    glLib = null;
+    fallbackRequested = false;
     markers = {};
     engine = 'idle';
   }
@@ -1011,6 +1128,9 @@
     is3D: function () { return is3D; },
     reset: reset,
     status: function () { return engine; },
+    /* 回傳當前 GL 全域物件（mapboxgl / maplibregl），供外掛模組建立 Marker；
+       Mapbox 與 MapLibre 的 Marker API 相容，调用方無需判斷引擎。 */
+    glLib: function () { return glLib; },
     /* 只讀鉤子：供新增模組在同一地圖實例上掛載自訂圖層，不改變既有 pin / 畫線邏輯 */
     raw: function () { return ml; },
     flyToLngLat: function (lng, lat, zoom) {
@@ -1019,7 +1139,7 @@
       catch (e) { /* ignore */ }
     },
     debug: function () {
-      if (engine !== 'maplibre' || !ml) return { engine: engine };
+      if (!isGl()) return { engine: engine };
       var c = ml.getCenter();
       var b = ml.getBounds();
       return {

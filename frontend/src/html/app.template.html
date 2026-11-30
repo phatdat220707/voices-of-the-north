@@ -28,6 +28,11 @@
   <style>
 <!--@@CSS@@-->
   </style>
+
+  <!-- Mapbox public token: generated from .env at build time (git-ignored).
+       If config.js is absent, window.VTN_MAPBOX_TOKEN stays undefined and the map
+       automatically falls back to MapLibre + OpenFreeMap — the page never blanks. -->
+  <script src="config.js"></script>
 </head>
 <body data-app-version="2026.11.09">
 <div class="app-shell" id="appShell">
@@ -426,6 +431,15 @@
           <span class="me-item__text">
             <span class="me-item__title" data-i18n="me.recordings">我的錄音與故事</span>
             <span class="me-item__sub" data-i18n="me.recordingsSub">查看草稿、待轉寫與已完成內容</span>
+          </span>
+          <span class="me-item__chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+        </button>
+
+        <button type="button" class="me-item" id="meEntryFavorites">
+          <span class="me-item__icon" aria-hidden="true"><i class="fa-regular fa-bookmark"></i></span>
+          <span class="me-item__text">
+            <span class="me-item__title" data-i18n="me.favorites.title"></span>
+            <span class="me-item__sub" data-i18n="me.favorites.subtitle"></span>
           </span>
           <span class="me-item__chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
         </button>

@@ -999,11 +999,18 @@
     }), 'line'));
     host.appendChild(tags);
 
+    var footer = U.node('div', { class: 'story-detail__footer' });
     var media = resolveMedia(story);
     if (media.type === 'audio') {
-      host.appendChild(audioPlayerNode(story));
+      footer.appendChild(audioPlayerNode(story));
     } else {
-      host.appendChild(mediaLaunchNode(story, media));
+      footer.appendChild(mediaLaunchNode(story, media));
+    }
+    if (VTN.engagement) footer.appendChild(VTN.engagement.actionRow(story));
+
+    if (VTN.engagement) {
+      var feedback = VTN.engagement.feedbackBar(story);
+      if (feedback) host.appendChild(feedback);
     }
 
     if (story.correctedText) {
@@ -1024,41 +1031,34 @@
     var audioSeek = function (sec) { VTN.audio.playStory(story.id, sec); };
     host.appendChild(buildTranscript(story, audioSeek));
 
-    var actions = U.node('div', { class: 'story-detail__actions' });
+    if (VTN.engagement && VTN.engagement.isOwner(story)) {
+      var ownerActions = U.node('div', { class: 'story-detail__actions' });
 
-    var shareBtn = U.node('button', { class: 'vtn-btn vtn-btn--solid', type: 'button' });
-    shareBtn.innerHTML = '<i class="fa-solid fa-link" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.share')) + '</span>';
-    shareBtn.addEventListener('click', function () {
-      var url = shareUrl(story.id);
-      U.copyText(url).then(function (ok) {
-        VTN.ui.toast(ok ? t('story.shareCopied') : t('story.shareFailed', { url: url }), ok ? 'success' : 'error');
+      var scopeBtn = U.node('button', { class: 'vtn-btn', type: 'button' });
+      scopeBtn.innerHTML = '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('story.scope')) + '</span>';
+      scopeBtn.addEventListener('click', function () { openScopeDialog(story); });
+      ownerActions.appendChild(scopeBtn);
+
+      var corrBtn = U.node('button', { class: 'vtn-btn vtn-btn--quiet', type: 'button' });
+      corrBtn.innerHTML = '<i class="fa-solid fa-file-pen" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('story.correct')) + '</span>';
+      corrBtn.addEventListener('click', function () {
+        if (VTN.account) VTN.account.openCorrection(story);
       });
-    });
-    actions.appendChild(shareBtn);
+      ownerActions.appendChild(corrBtn);
 
-    var scopeBtn = U.node('button', { class: 'vtn-btn', type: 'button' });
-    scopeBtn.innerHTML = '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.scope')) + '</span>';
-    scopeBtn.addEventListener('click', function () { openScopeDialog(story); });
-    actions.appendChild(scopeBtn);
+      var withdrawBtn = U.node('button', { class: 'vtn-btn vtn-btn--danger', type: 'button' });
+      withdrawBtn.innerHTML = '<i class="fa-solid fa-ban" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('story.withdraw')) + '</span>';
+      withdrawBtn.addEventListener('click', function () {
+        if (VTN.account) VTN.account.openWithdraw(story);
+      });
+      ownerActions.appendChild(withdrawBtn);
+      host.appendChild(ownerActions);
+    }
 
-    var corrBtn = U.node('button', { class: 'vtn-btn vtn-btn--quiet', type: 'button' });
-    corrBtn.innerHTML = '<i class="fa-solid fa-file-pen" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.correct')) + '</span>';
-    corrBtn.addEventListener('click', function () {
-      if (VTN.account) VTN.account.openCorrection(story);
-    });
-    actions.appendChild(corrBtn);
-
-    var withdrawBtn = U.node('button', { class: 'vtn-btn vtn-btn--danger', type: 'button' });
-    withdrawBtn.innerHTML = '<i class="fa-solid fa-ban" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.withdraw')) + '</span>';
-    withdrawBtn.addEventListener('click', function () {
-      if (VTN.account) VTN.account.openWithdraw(story);
-    });
-    actions.appendChild(withdrawBtn);
-    host.appendChild(actions);
+    host.appendChild(footer);
 
     host.appendChild(U.node('p', {
       class: 'story-detail__note',

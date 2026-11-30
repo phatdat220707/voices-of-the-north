@@ -67,6 +67,7 @@
   var questionMarkers = {};
   var pinZoomBound = false;
   var openQuestionId = null;
+  var suppressCardOutsideUntil = 0;
   var activeContext = null;
   var prevOnChange = null;
 
@@ -424,10 +425,11 @@
       alive[question.id] = true;
       var marker = questionMarkers[question.id];
       if (!marker) {
-        marker = new window.maplibregl.Marker({
+        var GL = (VTN.map.glLib && VTN.map.glLib()) || window.maplibregl || window.mapboxgl;
+        marker = new GL.Marker({
           element: questionPin(question), anchor: 'bottom'
         }).setLngLat([question.lng, question.lat]).addTo(map);
-        /* MapLibre 會把 element 的 aria-label 改成 "Map marker"，這裡重新寫回 */
+        /* GL 引擎會把 element 的 aria-label 改成 "Map marker"，這裡重新寫回 */
         marker.getElement().setAttribute('aria-label',
           t('ask.pinBadge') + '：' + question.questionText);
         questionMarkers[question.id] = marker;
@@ -449,43 +451,104 @@
   }
 
   /* ---- 模組 4：詳情卡 + 錄音上下文 --------------------------------------- */
+  function closeCard() {
+    if (!card || !card.classList.contains('is-open')) return;
+    card.classList.remove('is-open');
+    card.setAttribute('aria-hidden', 'true');
+    openQuestionId = null;
+    if (VTN.overlay) VTN.overlay.sync();
+  }
+
+  function showQuestionCard(question) {
+    ensureCard();
+    openQuestionId = question.id;
+
+    byId('askCardVillage').textContent = question.village || '';
+    byId('askCardDecade').textContent = question.decade ? t(question.decade) : '';
+    byId('askCardRole').textContent = t('ask.cardFrom') + ' · ' +
+      (question.askerRole ? t(question.askerRole) : '');
+    byId('askCardText').textContent = question.questionText || '';
+    byId('askCardAnswerText').textContent = t('ask.cardAnswer');
+
+    card.setAttribute('aria-hidden', 'false');
+    card.classList.add('is-open');
+    if (VTN.overlay) VTN.overlay.sync();
+  }
+
   function ensureCard() {
     if (card) return;
-    card = node('div', { class: 'ask-card', id: 'askQuestionCard', role: 'dialog' });
+    card = node('div', {
+      class: 'ask-card', id: 'askQuestionCard',
+      role: 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': 'askCardTitle', 'aria-hidden': 'true'
+    });
+
+    /* Header：小 Badge 承載中繼資料，右上角 44×44 關閉鈕 absolute 定位 */
+    var head = node('div', { class: 'ask-card__head' });
+    var badges = node('div', { class: 'ask-card__badges' });
+    badges.appendChild(node('span', {
+      class: 'ask-card__badge ask-card__badge--status',
+      'data-i18n': 'ask.pinBadge', text: t('ask.pinBadge')
+    }));
+    badges.appendChild(node('span', { class: 'ask-card__badge', id: 'askCardVillage' }));
+    badges.appendChild(node('span', { class: 'ask-card__badge', id: 'askCardDecade' }));
+    badges.appendChild(node('span', { class: 'ask-card__badge', id: 'askCardRole' }));
+    head.appendChild(badges);
+
     var closeBtn = node('button', {
-      type: 'button', class: 'ask-card__close', 'data-i18n-aria': 'ask.cancel'
+      type: 'button', class: 'ask-card__close', id: 'askCardClose',
+      'data-i18n-aria': 'ask.cancel', 'aria-label': t('ask.cancel')
     });
     closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-    closeBtn.addEventListener('click', function () { card.classList.remove('is-open'); });
-    var badge = node('p', { class: 'ask-card__badge' });
-    badge.id = 'askCardBadge';
-    var text = node('p', { class: 'ask-card__text' });
-    text.id = 'askCardText';
+    closeBtn.addEventListener('click', closeCard);
+    head.appendChild(closeBtn);
+    card.appendChild(head);
+
+    /* Body：去掉引號，加大字級與行高，長詞強制折行不溢出 */
+    var body = node('div', { class: 'ask-card__body' });
+    body.appendChild(node('h2', {
+      class: 'ask-card__title', id: 'askCardTitle',
+      'data-i18n': 'ask.cardTitle', text: t('ask.cardTitle')
+    }));
+    body.appendChild(node('p', { class: 'ask-card__text', id: 'askCardText' }));
+    card.appendChild(body);
+
+    /* Footer：單一綠色動作鈕，文案在 430px 內自適應 */
+    var foot = node('div', { class: 'ask-card__foot' });
     var answer = node('button', {
-      type: 'button', class: 'ask-card__answer', id: 'askCardAnswer'
+      type: 'button', class: 'ask-card__answer', id: 'askCardAnswer',
+      'data-i18n-aria': 'ask.cardAnswer', 'aria-label': t('ask.cardAnswer')
     });
+    answer.innerHTML = '<i class="fa-solid fa-microphone-lines" aria-hidden="true"></i>';
+    answer.appendChild(node('span', {
+      id: 'askCardAnswerText', 'data-i18n': 'ask.cardAnswer', text: t('ask.cardAnswer')
+    }));
     answer.addEventListener('click', answerQuestion);
-    card.appendChild(closeBtn);
-    card.appendChild(badge);
-    card.appendChild(text);
-    card.appendChild(answer);
+    foot.appendChild(answer);
+    card.appendChild(foot);
+
     (byId('appShell') || document.body).appendChild(card);
     VTN.i18n.apply(card);
+
+    /* 點卡片外關閉（不另加可見遮罩，避免背景被壓暗兩次） */
+    document.addEventListener('click', function (event) {
+      if (!card.classList.contains('is-open')) return;
+      if (Date.now() < suppressCardOutsideUntil) return;
+      if (card.contains(event.target)) return;
+      if (event.target.closest && event.target.closest('.vtn-qpin')) return;
+      closeCard();
+    }, false);
   }
 
   function openQuestion(id) {
     var question = loadQuestions().filter(function (q) { return q.id === id; })[0];
     if (!question) return;
-    ensureCard();
-    openQuestionId = id;
-    byId('askCardBadge').textContent = t('ask.previewBadge', {
-      village: question.village,
-      decade: t(question.decade),
-      role: t(question.askerRole)
-    });
-    byId('askCardText').textContent = '「' + question.questionText + '」';
-    byId('askCardAnswer').textContent = t('ask.previewAnswer');
-    card.classList.add('is-open');
+    suppressCardOutsideUntil = Date.now() + 400;
+    if (VTN.overlay) {
+      VTN.overlay.requestOpen('askCard', function () { showQuestionCard(question); });
+      return;
+    }
+    showQuestionCard(question);
   }
 
   function answerQuestion() {
@@ -501,7 +564,7 @@
       lng: question.lng
     };
     saveContext(activeContext);
-    if (card) card.classList.remove('is-open');
+    closeCard();
     VTN.router.go('recording', {});
     setTimeout(applyContextToRecorder, 120);
   }
@@ -648,6 +711,9 @@
     init: init,
     open: openSheet,
     close: closeSheet,
+    openCard: openQuestion,
+    closeCard: closeCard,
+    isCardOpen: function () { return !!card && card.classList.contains('is-open'); },
     list: loadQuestions,
     syncPins: syncQuestionPins,
     answer: answerQuestion,

@@ -46,6 +46,7 @@
   transition: opacity 0.5s ease;
   background: #E7E2D3;
 }
+.atlas__canvas .mapboxgl-canvas,
 .atlas__canvas .maplibregl-canvas,
 .atlas__canvas .leaflet-tile-pane {
   filter: saturate(0.82) contrast(0.97) sepia(0.06);
@@ -1267,7 +1268,8 @@ body:has(.page--stories.is-active) .vtn-ai-hint { display: none; }
   background: linear-gradient(to top, var(--cream) 72%, rgba(253, 251, 244, 0));
 }
 
-/* ---------- MapLibre / Leaflet 微調 ---------- */
+/* ---------- Mapbox / MapLibre / Leaflet 微調 ---------- */
+.atlas__canvas .mapboxgl-ctrl-attrib,
 .atlas__canvas .maplibregl-ctrl-attrib,
 .atlas__canvas .leaflet-control-attribution {
   background: rgba(253, 251, 244, 0.72);

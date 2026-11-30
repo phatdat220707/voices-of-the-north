@@ -687,6 +687,48 @@
   }
 
   /* =========================================================================
+   * 8.5 互動狀態（感謝 / 收藏 / 回饋計數）
+   * ======================================================================= */
+  function readMap(key) { return readObject(key, {}); }
+
+  function listThanks() { return readMap(K.thanks); }
+  function isThanked(id) { return listThanks()[id] === true; }
+  function setThanked(id, value) {
+    var map = readMap(K.thanks);
+    if (value) map[id] = true;
+    else delete map[id];
+    rawSet(K.thanks, JSON.stringify(map));
+    U.emit('vtn:engagement-changed', { kind: 'thanks', id: id, value: !!value });
+    return !!value;
+  }
+
+  function listFavorites() { return readMap(K.favorites); }
+  function isFavorite(id) { return !!listFavorites()[id]; }
+  function setFavorite(id, value, meta) {
+    var map = readMap(K.favorites);
+    if (value) map[id] = Object.assign({ id: id, at: new Date().toISOString() }, meta || {});
+    else delete map[id];
+    rawSet(K.favorites, JSON.stringify(map));
+    U.emit('vtn:engagement-changed', { kind: 'favorite', id: id, value: !!value });
+    return !!value;
+  }
+
+  function listFeedback() { return readMap(K.feedback); }
+  function feedbackOf(id) {
+    var value = Number(listFeedback()[id]);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+  function setFeedback(id, value) {
+    var map = readMap(K.feedback);
+    var n = Math.max(0, Number(value) || 0);
+    if (n) map[id] = n;
+    else delete map[id];
+    rawSet(K.feedback, JSON.stringify(map));
+    U.emit('vtn:engagement-changed', { kind: 'feedback', id: id, value: n });
+    return n;
+  }
+
+  /* =========================================================================
    * 9. 對外 API
    * ======================================================================= */
   VTN.store = {
@@ -737,6 +779,17 @@
       reject: rejectCorrection
     },
     withdrawn: { list: listWithdrawn, is: isWithdrawn, add: withdraw },
+    engagement: {
+      thanks: listThanks,
+      isThanked: isThanked,
+      setThanked: setThanked,
+      favorites: listFavorites,
+      isFavorite: isFavorite,
+      setFavorite: setFavorite,
+      feedback: listFeedback,
+      feedbackOf: feedbackOf,
+      setFeedback: setFeedback
+    },
     chat: { load: loadChat, save: saveChat, prune: pruneChatForWithdrawn },
     storageAvailable: function () { return storageAvailable; }
   };

@@ -85,7 +85,10 @@
     hint: 'vtn.v2.assistant-hint',
     deleted: 'vtn.v2.deleted',
     questions: 'vtn.v2.questions',
-    askContext: 'vtn.v2.ask-context'
+    askContext: 'vtn.v2.ask-context',
+    thanks: 'vtn.v2.thanks',
+    favorites: 'vtn.v2.favorites',
+    feedback: 'vtn.v2.feedback'
   };
 
   VTN.SCOPES = ['private', 'family', 'community', 'public'];

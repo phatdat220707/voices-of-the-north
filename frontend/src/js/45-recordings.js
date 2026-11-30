@@ -220,6 +220,14 @@
     if (rec.rolePlayed) tags.appendChild(U.node('span', { class: 'vtn-rec-pill vtn-rec-pill--gold', text: t('story.rolePlayed') }));
     body.appendChild(tags);
 
+    if (VTN.engagement) {
+      var label = VTN.engagement.badgeText(rec.storyId || rec.id);
+      if (label) {
+        var badge = U.node('div', { class: 'vtn-rec-engagement-badge', text: label });
+        body.appendChild(badge);
+      }
+    }
+
     if (rec.audioDataURL) {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.audioLocalNote') }));
     } else if (rec.audioDropped) {
@@ -468,6 +476,7 @@
     var onStore = function () { renderAll(); };
     U.on('vtn:store-changed', onStore);
     U.on('vtn:session-changed', onStore);
+    U.on('vtn:engagement-changed', onStore);
     window.addEventListener('storage', function (event) {
       if (event.key === VTN.KEYS.records) renderAll();
     });

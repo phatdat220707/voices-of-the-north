@@ -959,6 +959,9 @@
       if (el) el.addEventListener('click', fn);
     };
     bind('meEntryRecordings', function () { VTN.router.go('recording', {}); });
+    bind('meEntryFavorites', function () {
+      if (VTN.engagement) VTN.engagement.openFavorites();
+    });
     bind('meEntryPrivacy', openPrivacy);
     bind('meEntryCorrection', openCorrectionPicker);
     bind('meEntryExport', openExport);

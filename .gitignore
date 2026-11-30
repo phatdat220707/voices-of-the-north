@@ -1,6 +1,7 @@
 .env
 .env.*
 *.env
+!.env.example
 *.pem
 *.key
 
@@ -59,6 +60,9 @@ desktop.ini
 # Build artifacts
 frontend.zip
 *.zip
+
+# Mapbox public token — generated from .env at build time, never committed
+frontend/config.js
 
 # Archived React/Next.js code (kept for reference, not deployed)
 # frontend/_archived/ — intentionally tracked in git for team reference

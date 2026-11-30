@@ -59,7 +59,7 @@
 
     var mask = U.node('div', { class: 'vtn-modal-mask' });
     var modal = U.node('section', {
-      class: 'vtn-modal',
+      class: 'vtn-modal' + (opts.className ? ' ' + opts.className : ''),
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': titleId,
@@ -73,6 +73,20 @@
       text: opts.titleKey ? VTN.i18n.t(opts.titleKey) : (opts.title || '')
     });
     if (opts.titleKey) title.setAttribute('data-i18n', opts.titleKey);
+
+    var titleWrap = U.node('div', { class: 'vtn-modal__title-wrap' });
+    titleWrap.appendChild(title);
+    var subtitle = null;
+    if (opts.subtitle || opts.subtitleKey) {
+      subtitle = U.node('p', {
+        class: 'vtn-modal__subtitle',
+        text: opts.subtitleKey
+          ? VTN.i18n.t(opts.subtitleKey, opts.subtitleVars)
+          : opts.subtitle
+      });
+      titleWrap.appendChild(subtitle);
+    }
+
     var closeBtn = U.node('button', {
       class: 'vtn-modal__close',
       type: 'button',
@@ -80,7 +94,7 @@
       'data-i18n-aria': 'common.close'
     });
     closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-    head.appendChild(title);
+    head.appendChild(titleWrap);
     head.appendChild(closeBtn);
 
     var body = U.node('div', { class: 'vtn-modal__body' });
@@ -92,6 +106,7 @@
 
     var previousFocus = document.activeElement;
     var closed = false;
+    var revealTimer = null;
     var controller = {
       mask: mask,
       modal: modal,
@@ -99,6 +114,7 @@
       close: close,
       title: title,
       setTitle: function (t) { title.textContent = t; },
+      setSubtitle: function (value) { if (subtitle) subtitle.textContent = value; },
       refresh: refreshDialog
     };
 
@@ -189,6 +205,7 @@
     function close(reason) {
       if (closed) return;
       closed = true;
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
       document.removeEventListener('keydown', onKeydown, true);
       openDialogs = openDialogs.filter(function (d) { return d !== controller; });
       mask.classList.remove('is-open');
@@ -210,11 +227,17 @@
     var shell = document.getElementById('appShell') || document.body;
     shell.appendChild(mask);
     openDialogs.push(controller);
-    requestAnimationFrame(function () {
+    function reveal() {
+      if (closed) return;
       mask.classList.add('is-open');
       var focusTarget = modal.querySelector('[data-autofocus]') ||
         modal.querySelector('input, textarea, select, button.vtn-btn, button');
       if (focusTarget) focusTarget.focus();
+    }
+    requestAnimationFrame(function () {
+      /* 切換彈層時先讓舊層淡出，新層延後揭示，不會出現兩層遮罩疊加 */
+      if (opts.delayShow) revealTimer = window.setTimeout(reveal, opts.delayShow);
+      else reveal();
     });
 
     return controller;

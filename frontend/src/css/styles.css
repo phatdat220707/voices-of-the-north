@@ -1214,25 +1214,19 @@ body:has(.sheet.is-show) .toast {
    第四頁：我的（管理中心）
    ========================================================================== */
 
-/* 草叢裝飾改到背景層：不再靠 .me-list 的負 margin 疊圖，卡片與統計卡各自有完整留白。
-   實際草叢濃淡／位置仍需設計確認，這裡先保留原本的 my-background.png 並加淡色遮罩。 */
+/* 山水背景交給 .hero__art img 以 object-fit: cover 裁切，
+   不再在整頁另設 background-size: 100% 320px 固定高度，
+   否則背景下方會連同头部一起拉出一段空白。 */
 .page--me {
   padding-bottom: var(--nav-safe);
   background-color: var(--ivory);
-  background-image:
-    linear-gradient(to bottom, rgba(246, 241, 230, 0.35), rgba(246, 241, 230, 0.92)),
-    url('assets/my-background.png');
-  background-repeat: no-repeat;
-  background-position: right top;
-  background-size: 100% 320px;
-  background-attachment: local;
 }
 
-/* Hero：雙行標題較高，卡片不再疊在背景草叢上。
-   底部保留 26px padding，確保任何字體渲染下副文都不被卡片遮擋。 */
+/* Hero 高度隨內容自適應，標題與用戶卡片之間只留 16px 合理間距。 */
 .hero--me {
-  padding: 42px 22px 26px;
-  min-height: 272px;
+  padding: 32px 22px 16px;
+  min-height: 0;
+  margin-bottom: 16px;
 }
 
 .hero__eyebrow {
@@ -1425,7 +1419,7 @@ body:has(.sheet.is-show) .toast {
 
 /* ---------- 窄屏微調（≤360px） ---------- */
 @media (max-width: 360px) {
-  .hero--me { min-height: 252px; }
+  .hero--me { padding: 28px 18px 14px; margin-bottom: 14px; }
   .hero__eyebrow { font-size: 1.6rem; }
   .hero__sub--stack { font-size: 1.12rem; }
   .me-list { gap: 12px; padding: 0 12px; }

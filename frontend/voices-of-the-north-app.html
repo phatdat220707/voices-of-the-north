@@ -1243,25 +1243,19 @@ body:has(.sheet.is-show) .toast {
    第四頁：我的（管理中心）
    ========================================================================== */
 
-/* 草叢裝飾改到背景層：不再靠 .me-list 的負 margin 疊圖，卡片與統計卡各自有完整留白。
-   實際草叢濃淡／位置仍需設計確認，這裡先保留原本的 my-background.png 並加淡色遮罩。 */
+/* 山水背景交給 .hero__art img 以 object-fit: cover 裁切，
+   不再在整頁另設 background-size: 100% 320px 固定高度，
+   否則背景下方會連同头部一起拉出一段空白。 */
 .page--me {
   padding-bottom: var(--nav-safe);
   background-color: var(--ivory);
-  background-image:
-    linear-gradient(to bottom, rgba(246, 241, 230, 0.35), rgba(246, 241, 230, 0.92)),
-    url('assets/my-background.png');
-  background-repeat: no-repeat;
-  background-position: right top;
-  background-size: 100% 320px;
-  background-attachment: local;
 }
 
-/* Hero：雙行標題較高，卡片不再疊在背景草叢上。
-   底部保留 26px padding，確保任何字體渲染下副文都不被卡片遮擋。 */
+/* Hero 高度隨內容自適應，標題與用戶卡片之間只留 16px 合理間距。 */
 .hero--me {
-  padding: 42px 22px 26px;
-  min-height: 272px;
+  padding: 32px 22px 16px;
+  min-height: 0;
+  margin-bottom: 16px;
 }
 
 .hero__eyebrow {
@@ -1454,7 +1448,7 @@ body:has(.sheet.is-show) .toast {
 
 /* ---------- 窄屏微調（≤360px） ---------- */
 @media (max-width: 360px) {
-  .hero--me { min-height: 252px; }
+  .hero--me { padding: 28px 18px 14px; margin-bottom: 14px; }
   .hero__eyebrow { font-size: 1.6rem; }
   .hero__sub--stack { font-size: 1.12rem; }
   .me-list { gap: 12px; padding: 0 12px; }
@@ -3623,7 +3617,7 @@ html[data-theme="dark"] .confidence-badge--none { background: #333833; border-co
    讓 .atlas 向下延伸至 tab bar，消除米色空白；padding-bottom 仍保留以符合全站節奏檢查。 */
 .page--stories .atlas { margin-bottom: calc(-1 * var(--nav-safe)); }
 .page--stories .atlas__top { padding: 8px 10px 2px; gap: 2px 6px; }
-.page--stories .atlas__eyebrow { margin: 0; letter-spacing: 0.12em; }
+.page--stories .atlas__eyebrow { margin: 0; letter-spacing: 0.12em; white-space: nowrap; }
 .page--stories .atlas__titles { min-width: 0; margin-top: -5px; }
 .page--stories .atlas__title {
   font-size: 1.0625rem; line-height: 1.05; margin: 0;
@@ -3755,6 +3749,7 @@ body .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
   transition: opacity 0.5s ease;
   background: #E7E2D3;
 }
+.atlas__canvas .mapboxgl-canvas,
 .atlas__canvas .maplibregl-canvas,
 .atlas__canvas .leaflet-tile-pane {
   filter: saturate(0.82) contrast(0.97) sepia(0.06);
@@ -4976,7 +4971,8 @@ body:has(.page--stories.is-active) .vtn-ai-hint { display: none; }
   background: linear-gradient(to top, var(--cream) 72%, rgba(253, 251, 244, 0));
 }
 
-/* ---------- MapLibre / Leaflet 微調 ---------- */
+/* ---------- Mapbox / MapLibre / Leaflet 微調 ---------- */
+.atlas__canvas .mapboxgl-ctrl-attrib,
 .atlas__canvas .maplibregl-ctrl-attrib,
 .atlas__canvas .leaflet-control-attribution {
   background: rgba(253, 251, 244, 0.72);
@@ -5373,39 +5369,97 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
   white-space: nowrap;
 }
 
-/* ---------- 模組 4：問題詳情卡 + 錄音橫幅 ---------- */
+/* ---------- 模組 4：問題詳情卡 + 錄音橫幅 ----------
+   三層結構：Header（Badge + 44×44 關閉）/ Body（提問正文）/ Footer（動作鈕）。
+   卡片掛在 .app-shell 內用 absolute 跟隨 430px 手機殼，並以高 z-index 壓過底導航。 */
 .ask-card {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: absolute;
+  left: 12px;
+  right: 12px;
   bottom: calc(var(--vtn-nav-h) + 12px);
-  z-index: 1180;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 16px 18px;
-  border: 2px solid var(--ask-amber);
-  border-radius: 16px;
-  background: var(--ask-amber-light);
-  box-shadow: 0 14px 34px -18px rgba(28, 45, 36, 0.7);
+  z-index: 1300;
+  max-width: none;
+  margin: 0;
+  border: 1px solid rgba(176, 132, 74, 0.24);
+  border-radius: 18px;
+  background: #FFF9F2;
+  box-shadow: 0 20px 48px -18px rgba(28, 45, 36, 0.52),
+              0 2px 8px rgba(28, 45, 36, 0.06);
+  overflow: hidden;
   display: none;
 }
-.ask-card.is-open { display: block; }
+.ask-card.is-open {
+  display: block;
+  animation: ask-card-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ask-card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ask-card__head {
+  position: relative;
+  padding: 14px 60px 0 14px;
+  min-height: 46px;
+}
+.ask-card__badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .ask-card__badge {
-  margin: 0 0 8px;
-  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(28, 45, 36, 0.06);
+  color: var(--muted);
+  font-size: 0.8125rem;
   font-weight: 700;
+  line-height: 1.2;
+}
+.ask-card__badge--status {
+  background: rgba(217, 119, 6, 0.14);
   color: var(--ask-amber-deep);
 }
-.ask-card__text {
-  margin: 0 0 14px;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--ink-body);
+.ask-card__close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.05rem;
+  cursor: pointer;
 }
+.ask-card__close:hover { background: rgba(28, 45, 36, 0.07); }
+
+.ask-card__body { padding: 8px 16px 12px; }
+.ask-card__title {
+  margin: 0 0 6px;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--forest);
+}
+.ask-card__text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-body);
+  overflow-wrap: anywhere;
+}
+.ask-card__foot { padding: 0 16px 16px; }
 .ask-card__answer {
   width: 100%;
   min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 12px;
   background: var(--forest);
@@ -5414,18 +5468,11 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
   font-weight: 800;
   cursor: pointer;
 }
-.ask-card__close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ask-amber-deep);
-  font-size: 1.125rem;
-  cursor: pointer;
+.ask-card__answer span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vtn-ask-banner {
@@ -5462,7 +5509,412 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
   .ask-sheet { transition: none; }
 }
 
+/* ===== src/css/45-engagement.css ===== */
+/* =============================================================================
+ * 45-engagement — 感謝 / 收藏 / 分享 / 回饋條
+ * -----------------------------------------------------------------------------
+ * B-42：播放器與三個操作按鈕放在 sticky footer，保持同一屏可見。
+ * B-39：收藏失效態只做視覺降級與禁用進入，保留清理能力。
+ * A11y：正文 ≥16px；所有按鈕/可點擊元素熱區 ≥44×44px。
+ * ========================================================================== */
+
+:root {
+  --fs-min: 1rem;
+}
+
+.vtn-view p,
+.vtn-view li,
+.vtn-view .vtn-rec-note,
+.vtn-view .vtn-rec-subhead,
+.vtn-view .me-item__sub,
+.vtn-view .me-note__text,
+.vtn-view .favorite-item__title,
+.vtn-view .favorite-item__note,
+.vtn-view .share-sheet__guide-title,
+.vtn-view .share-sheet__guide-body {
+  font-size: 1rem;
+}
+
+/* 地圖工具列沿用 34px 緊湊尺寸（app-ext.css）；若套用全域 44px 最小值，
+   問號按鈕會被拉成 44×34 的長方形，並擠窄標題欄令「圖」字落單。 */
+button:not(.atlas-btn),
+[role="button"]:not(.atlas-btn),
+.vtn-btn,
+.chip,
+.me-item,
+.share-sheet__channel {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ---------------- 詳情頁：播放器 + 操作區 ---------------- */
+
+.story-detail__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  margin: 18px -18px 0;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(253, 251, 244, 0.98);
+  border-top: 1px solid var(--hairline);
+  box-shadow: 0 -8px 22px rgba(35, 55, 43, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.story-detail__footer .player {
+  margin: 0 0 10px;
+}
+
+.story-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 12px;
+  width: 100%;
+}
+
+.story-actions__btn {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--forest-deep);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.story-actions__btn i {
+  font-size: 1.15rem;
+}
+
+.story-actions__btn:hover {
+  background: rgba(47, 101, 73, 0.08);
+}
+
+.story-actions__btn:active {
+  transform: scale(0.98);
+}
+
+.story-actions__btn.is-active {
+  border-color: var(--forest);
+  background: rgba(47, 101, 73, 0.12);
+  color: var(--forest);
+}
+
+.story-actions__btn[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.story-detail__actions {
+  margin-top: 16px;
+}
+
+/* ---------------- 講者回饋條 ---------------- */
+
+.story-feedback-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(179, 140, 62, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 247, 224, 0.72);
+  color: #5A4A30;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.story-feedback-bar i {
+  color: #A8742E;
+}
+
+/* ---------------- 我的故事角標 ---------------- */
+
+.vtn-rec-engagement-badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: rgba(47, 101, 73, 0.08);
+  color: var(--forest-deep);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* ---------------- 分享浮層 ---------------- */
+
+.share-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.share-sheet__copy {
+  width: 100%;
+}
+
+.share-sheet__channels {
+  display: flex;
+  gap: 12px;
+}
+
+.share-sheet__channel {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  color: var(--forest-deep);
+  font-size: 1rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.share-sheet__channel:hover {
+  background: rgba(47, 101, 73, 0.08);
+}
+
+.share-sheet__wechat {
+  padding: 12px 14px;
+  border: 1px solid rgba(179, 140, 62, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 247, 224, 0.72);
+}
+
+.share-sheet__guide-title {
+  margin: 0 0 4px;
+  font-weight: 900;
+  color: #5A4A30;
+}
+
+.share-sheet__guide-body {
+  margin: 0;
+  line-height: 1.55;
+  color: #5A4A30;
+}
+
+/* ---------------- 我的收藏 ---------------- */
+
+.vtn-modal--favorites {
+  width: min(430px, calc(100vw - 24px));
+  max-height: 80dvh;
+  border-radius: 22px;
+}
+
+.vtn-modal--favorites .vtn-modal__head {
+  align-items: center;
+  padding: 14px 14px 12px;
+}
+
+.vtn-modal--favorites .vtn-modal__title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vtn-modal--favorites .vtn-modal__title {
+  font-size: 1.06rem;
+}
+
+.vtn-modal--favorites .vtn-modal__subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.vtn-modal--favorites .vtn-modal__close {
+  width: 44px;
+  height: 44px;
+}
+
+.vtn-modal--favorites .vtn-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+
+.vtn-modal--favorites .vtn-modal__foot {
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+}
+
+.vtn-modal--favorites .vtn-modal__foot .vtn-btn {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+.favorite-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.favorite-empty {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.favorite-empty i {
+  color: #8FA98C;
+  font-size: 2.2rem;
+}
+
+.favorite-empty p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.favorite-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 6px 16px rgba(35, 55, 43, 0.08);
+  cursor: pointer;
+  transition: opacity 300ms ease, transform 300ms ease, box-shadow 160ms ease;
+}
+
+.favorite-card:hover {
+  box-shadow: 0 10px 22px rgba(35, 55, 43, 0.14);
+}
+
+.favorite-card:focus-visible {
+  outline: 3px solid rgba(47, 101, 73, 0.35);
+  outline-offset: 2px;
+}
+
+.favorite-card.is-invalid {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.favorite-card.is-removing {
+  opacity: 0;
+  transform: translateX(18px) scale(0.98);
+  pointer-events: none;
+}
+
+.favorite-card__cover {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.favorite-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.favorite-card__cover i {
+  font-size: 1.35rem;
+}
+
+.favorite-card__info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.favorite-card__title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.favorite-card__teller {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.favorite-card__badge {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(180, 85, 47, 0.12);
+  color: #8F4026;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.favorite-card__remove {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(180, 85, 47, 0.1);
+  color: #8F4026;
+  cursor: pointer;
+}
+
+.favorite-card__remove:hover {
+  background: rgba(180, 85, 47, 0.18);
+}
+
+.favorite-card__remove i {
+  font-size: 1rem;
+}
+
+@media (max-width: 420px) {
+  .story-actions {
+    gap: 8px;
+  }
+
+  .story-actions__btn {
+    font-size: 1rem;
+  }
+
+  .vtn-modal--favorites {
+    width: calc(100vw - 20px);
+  }
+}
+
   </style>
+
+  <!-- Mapbox public token: generated from .env at build time (git-ignored).
+       If config.js is absent, window.VTN_MAPBOX_TOKEN stays undefined and the map
+       automatically falls back to MapLibre + OpenFreeMap — the page never blanks. -->
+  <script src="config.js"></script>
 </head>
 <body data-app-version="2026.11.09">
 <div class="app-shell" id="appShell">
@@ -5865,6 +6317,15 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
           <span class="me-item__chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
         </button>
 
+        <button type="button" class="me-item" id="meEntryFavorites">
+          <span class="me-item__icon" aria-hidden="true"><i class="fa-regular fa-bookmark"></i></span>
+          <span class="me-item__text">
+            <span class="me-item__title" data-i18n="me.favorites.title"></span>
+            <span class="me-item__sub" data-i18n="me.favorites.subtitle"></span>
+          </span>
+          <span class="me-item__chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+        </button>
+
         <button type="button" class="me-item" id="meEntryPrivacy">
           <span class="me-item__icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
           <span class="me-item__text">
@@ -6241,7 +6702,10 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     hint: 'vtn.v2.assistant-hint',
     deleted: 'vtn.v2.deleted',
     questions: 'vtn.v2.questions',
-    askContext: 'vtn.v2.ask-context'
+    askContext: 'vtn.v2.ask-context',
+    thanks: 'vtn.v2.thanks',
+    favorites: 'vtn.v2.favorites',
+    feedback: 'vtn.v2.feedback'
   };
 
   VTN.SCOPES = ['private', 'family', 'community', 'public'];
@@ -6430,6 +6894,39 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'common.delete': '刪除',
       'common.next': '下一步',
       'common.back': '返回',
+
+      'engage.thanks': '感謝',
+      'engage.thanked': '已感謝',
+      'engage.favorite': '收藏',
+      'engage.favorited': '已收藏',
+      'engage.loading': '處理中',
+      'engage.share': '分享',
+      'engage.feedback.empty': '暫無回饋',
+      'engage.feedback.count': '收到 {n} 個回饋',
+      'engage.badge': '感謝 {n} · 收藏 {m}',
+      'engage.action.fail': '操作失敗，請重試',
+      'engage.shareAria': '分享故事：{title}',
+      'engage.thanksAria': '感謝故事：{title}',
+      'engage.favoriteAria': '收藏故事：{title}',
+      'share.title': '分享故事',
+      'share.copy': '複製連結',
+      'share.copied': '已複製',
+      'share.whatsapp': 'WhatsApp',
+      'share.facebook': 'Facebook',
+      'share.wechat.title': '在微信中分享',
+      'share.wechat.body': '請點選右上角「⋯」，然後選擇「傳送給朋友」或「分享到朋友圈」。',
+      'favorite.title': '我的收藏',
+      'favorite.count': '共 {n} 個故事',
+      'favorite.empty': '仲未收藏故事，去地圖逛逛吧',
+      'favorite.invalid': '已失效',
+      'favorite.invalidNote': '此故事已被原作者刪除或設為私人。',
+      'favorite.teller': '講述者',
+      'favorite.remove': '取消收藏',
+      'favorite.removeAria': '取消收藏：{title}',
+      'favorite.removed': '已取消收藏',
+      'favorite.openAria': '開啟故事：{title}',
+      'me.favorites.title': '我的收藏',
+      'me.favorites.subtitle': '查看及整理已收藏嘅故事',
 
       'nav.home': '主頁',
       'nav.record': '錄音',
@@ -6716,6 +7213,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'atlas.backToMap': '返回地圖',
       'atlas.sheetAria': '故事詳情',
       'atlas.fuzz': '約 {r} 米模糊範圍',
+      'atlas.tiles.mapbox': '地圖資料 © Mapbox © OpenStreetMap 貢獻者・3D 建築由 Mapbox Standard 提供',
       'atlas.tiles.maplibre': '地圖資料 © OpenStreetMap 貢獻者・OpenFreeMap・3D 建築由 OSM 衍生',
       'atlas.tiles.leaflet': '地圖由 OpenStreetMap 貢獻者提供・範圍經模糊處理，並非講者實際位置',
       'atlas.tiles.fallback': '地圖服務未能連線，已改用手繪示意圖；可切換列表查看全部故事。',
@@ -7107,6 +7605,9 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'ask.pinPrefix': '提問：',
       'ask.previewBadge': '待解答提問 · {village} · {decade} · 來自「{role}」',
       'ask.previewAnswer': '🎙️ 我知道！用轉錄方式回答呢個問題',
+      'ask.cardTitle': '村落提問',
+      'ask.cardFrom': '來自',
+      'ask.cardAnswer': '用錄音回答這個問題',
       'ask.banner': '🔗 正在回答提問：「{question}」（📍 已自動綁定：{village} · {decade}，免重複選擇）',
       'ask.unbind': '改為自由錄音',
       'ask.recOption': '提問：{question}',
@@ -7136,6 +7637,39 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'common.delete': '删除',
       'common.next': '下一步',
       'common.back': '返回',
+
+      'engage.thanks': '感谢',
+      'engage.thanked': '已感谢',
+      'engage.favorite': '收藏',
+      'engage.favorited': '已收藏',
+      'engage.loading': '处理中',
+      'engage.share': '分享',
+      'engage.feedback.empty': '暂无反馈',
+      'engage.feedback.count': '收到 {n} 个反馈',
+      'engage.badge': '感谢 {n} · 收藏 {m}',
+      'engage.action.fail': '操作失败，请重试',
+      'engage.shareAria': '分享故事：{title}',
+      'engage.thanksAria': '感谢故事：{title}',
+      'engage.favoriteAria': '收藏故事：{title}',
+      'share.title': '分享故事',
+      'share.copy': '复制链接',
+      'share.copied': '已复制',
+      'share.whatsapp': 'WhatsApp',
+      'share.facebook': 'Facebook',
+      'share.wechat.title': '在微信中分享',
+      'share.wechat.body': '请点击右上角“⋯”，然后选择“发送给朋友”或“分享到朋友圈”。',
+      'favorite.title': '我的收藏',
+      'favorite.count': '共 {n} 个故事',
+      'favorite.empty': '还没有收藏的故事，去地图上逛逛吧',
+      'favorite.invalid': '已失效',
+      'favorite.invalidNote': '此故事已被原作者删除或设为私密。',
+      'favorite.teller': '讲述者',
+      'favorite.remove': '取消收藏',
+      'favorite.removeAria': '取消收藏：{title}',
+      'favorite.removed': '已取消收藏',
+      'favorite.openAria': '打开故事：{title}',
+      'me.favorites.title': '我的收藏',
+      'me.favorites.subtitle': '查看及整理已收藏的故事',
 
       'nav.home': '主页',
       'nav.record': '录音',
@@ -7422,6 +7956,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'atlas.backToMap': '返回地图',
       'atlas.sheetAria': '故事详情',
       'atlas.fuzz': '约 {r} 米模糊范围',
+      'atlas.tiles.mapbox': '地图数据 © Mapbox © OpenStreetMap 贡献者・3D 建筑由 Mapbox Standard 提供',
       'atlas.tiles.maplibre': '地图数据 © OpenStreetMap 贡献者・OpenFreeMap・3D 建筑由 OSM 衍生',
       'atlas.tiles.leaflet': '地图由 OpenStreetMap 贡献者提供・范围经模糊处理，并非讲述者实际位置',
       'atlas.tiles.fallback': '地图服务未能连线，已改用手绘示意图；可切换列表查看全部故事。',
@@ -7813,6 +8348,9 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'ask.pinPrefix': '提问：',
       'ask.previewBadge': '待解答提问 · {village} · {decade} · 来自「{role}」',
       'ask.previewAnswer': '🎙️ 我知道！用转录方式回答这个问题',
+      'ask.cardTitle': '村落提问',
+      'ask.cardFrom': '来自',
+      'ask.cardAnswer': '用录音回答这个问题',
       'ask.banner': '🔗 正在回答提问：「{question}」（📍 已自动绑定：{village} · {decade}，免重复选择）',
       'ask.unbind': '改为自由录音',
       'ask.recOption': '提问：{question}',
@@ -7842,6 +8380,39 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'common.delete': 'Delete',
       'common.next': 'Next',
       'common.back': 'Back',
+
+      'engage.thanks': 'Thank',
+      'engage.thanked': 'Thanked',
+      'engage.favorite': 'Save',
+      'engage.favorited': 'Saved',
+      'engage.loading': 'Working…',
+      'engage.share': 'Share',
+      'engage.feedback.empty': 'No feedback yet',
+      'engage.feedback.count': '{n} pieces of feedback',
+      'engage.badge': 'Thanks {n} · Saved {m}',
+      'engage.action.fail': 'Action failed. Please try again.',
+      'engage.shareAria': 'Share story: {title}',
+      'engage.thanksAria': 'Thank story: {title}',
+      'engage.favoriteAria': 'Save story: {title}',
+      'share.title': 'Share story',
+      'share.copy': 'Copy link',
+      'share.copied': 'Copied',
+      'share.whatsapp': 'WhatsApp',
+      'share.facebook': 'Facebook',
+      'share.wechat.title': 'Share in WeChat',
+      'share.wechat.body': 'Tap “⋯” in the top-right corner, then choose “Send to a friend” or “Share to Moments”.',
+      'favorite.title': 'My saved stories',
+      'favorite.count': '{n} stories',
+      'favorite.empty': 'No saved stories yet — take a look around the map',
+      'favorite.invalid': 'Unavailable',
+      'favorite.invalidNote': 'This story was removed or made private by its author.',
+      'favorite.teller': 'Storyteller',
+      'favorite.remove': 'Remove',
+      'favorite.removeAria': 'Remove from saved: {title}',
+      'favorite.removed': 'Removed from saved stories',
+      'favorite.openAria': 'Open story: {title}',
+      'me.favorites.title': 'My saved stories',
+      'me.favorites.subtitle': 'Review and tidy your saved stories',
 
       'nav.home': 'Home',
       'nav.record': 'Record',
@@ -8128,6 +8699,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'atlas.backToMap': 'Back to map',
       'atlas.sheetAria': 'Story details',
       'atlas.fuzz': 'about {r} m fuzz zone',
+      'atlas.tiles.mapbox': 'Map data © Mapbox © OpenStreetMap contributors · 3D buildings by Mapbox Standard',
       'atlas.tiles.maplibre': 'Map data © OpenStreetMap contributors · OpenFreeMap · 3D buildings derived from OSM',
       'atlas.tiles.leaflet': 'Map tiles by OpenStreetMap contributors · locations fuzzed, not the narrator’s exact position',
       'atlas.tiles.fallback': 'Map service unreachable; showing the illustrated map. Switch to list view to browse every story.',
@@ -8519,6 +9091,9 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'ask.pinPrefix': 'Ask:',
       'ask.previewBadge': 'Open question · {village} · {decade} · from “{role}”',
       'ask.previewAnswer': '🎙️ I know! Answer by recording',
+      'ask.cardTitle': 'Village question',
+      'ask.cardFrom': 'From',
+      'ask.cardAnswer': 'Answer with a recording',
       'ask.banner': '🔗 Answering: “{question}” (📍 auto-bound: {village} · {decade} — no need to choose again)',
       'ask.unbind': 'Record freely instead',
       'ask.recOption': 'Question: {question}',
@@ -9301,6 +9876,48 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   }
 
   /* =========================================================================
+   * 8.5 互動狀態（感謝 / 收藏 / 回饋計數）
+   * ======================================================================= */
+  function readMap(key) { return readObject(key, {}); }
+
+  function listThanks() { return readMap(K.thanks); }
+  function isThanked(id) { return listThanks()[id] === true; }
+  function setThanked(id, value) {
+    var map = readMap(K.thanks);
+    if (value) map[id] = true;
+    else delete map[id];
+    rawSet(K.thanks, JSON.stringify(map));
+    U.emit('vtn:engagement-changed', { kind: 'thanks', id: id, value: !!value });
+    return !!value;
+  }
+
+  function listFavorites() { return readMap(K.favorites); }
+  function isFavorite(id) { return !!listFavorites()[id]; }
+  function setFavorite(id, value, meta) {
+    var map = readMap(K.favorites);
+    if (value) map[id] = Object.assign({ id: id, at: new Date().toISOString() }, meta || {});
+    else delete map[id];
+    rawSet(K.favorites, JSON.stringify(map));
+    U.emit('vtn:engagement-changed', { kind: 'favorite', id: id, value: !!value });
+    return !!value;
+  }
+
+  function listFeedback() { return readMap(K.feedback); }
+  function feedbackOf(id) {
+    var value = Number(listFeedback()[id]);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+  function setFeedback(id, value) {
+    var map = readMap(K.feedback);
+    var n = Math.max(0, Number(value) || 0);
+    if (n) map[id] = n;
+    else delete map[id];
+    rawSet(K.feedback, JSON.stringify(map));
+    U.emit('vtn:engagement-changed', { kind: 'feedback', id: id, value: n });
+    return n;
+  }
+
+  /* =========================================================================
    * 9. 對外 API
    * ======================================================================= */
   VTN.store = {
@@ -9351,6 +9968,17 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       reject: rejectCorrection
     },
     withdrawn: { list: listWithdrawn, is: isWithdrawn, add: withdraw },
+    engagement: {
+      thanks: listThanks,
+      isThanked: isThanked,
+      setThanked: setThanked,
+      favorites: listFavorites,
+      isFavorite: isFavorite,
+      setFavorite: setFavorite,
+      feedback: listFeedback,
+      feedbackOf: feedbackOf,
+      setFeedback: setFeedback
+    },
     chat: { load: loadChat, save: saveChat, prune: pruneChatForWithdrawn },
     storageAvailable: function () { return storageAvailable; }
   };
@@ -9772,6 +10400,198 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   };
 })();
 
+/* ===== src/js/24-overlay-manager.js ===== */
+/* =============================================================================
+ * 24-overlay-manager — 全局單例彈層管理器
+ * -----------------------------------------------------------------------------
+ * 任何時刻只允許一個彈層可見。所有 open() 統一經 requestOpen() 進場：
+ * 先關閉既有彈層、等待關閉動畫結束，再打開新彈層，避免雙重遮罩與 z-index 混亂。
+ *
+ * 職責：
+ *   - 註冊各彈層的 close() 與 DOM 選擇器（isOpen 由選擇器即時判定）
+ *   - 互斥切換、ESC 統一關閉、文件級滾動鎖
+ *   - 發出 vtn:modal-open / vtn:modal-switching / vtn:modals-cleared 事件
+ * ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var VTN = window.VTN;
+  var U = VTN.util;
+
+  var registry = {};
+  var order = [];
+  var switching = false;
+  var locked = false;
+  var lastActive = null;
+
+  function emit(name, detail) {
+    if (U && U.emit) U.emit(name, detail || {});
+  }
+
+  function isOpen(id) {
+    var reg = registry[id];
+    if (!reg) return false;
+    if (typeof reg.isOpen === 'function') return !!reg.isOpen();
+    if (reg.selector) return !!document.querySelector(reg.selector);
+    return false;
+  }
+
+  function openIds() {
+    return order.filter(isOpen);
+  }
+
+  function waitMs(ids) {
+    var max = 0;
+    ids.forEach(function (id) {
+      var reg = registry[id];
+      max = Math.max(max, reg && reg.animMs ? reg.animMs : 260);
+    });
+    return max + 40;
+  }
+
+  function closeOne(id, reason) {
+    var reg = registry[id];
+    if (!reg || typeof reg.close !== 'function') return;
+    try {
+      reg.close(reason || 'manager');
+    } catch (err) {
+      if (window.console) console.error('[overlay] close', id, err);
+    }
+  }
+
+  function closeAll(reason) {
+    var ids = openIds();
+    if (!ids.length) return Promise.resolve(false);
+    switching = true;
+    ids.forEach(function (id) { closeOne(id, reason || 'manager'); });
+    return new Promise(function (resolve) {
+      window.setTimeout(function () {
+        switching = false;
+        sync();
+        resolve(true);
+      }, waitMs(ids));
+    });
+  }
+
+  function closeActive(reason) {
+    var ids = openIds();
+    if (!ids.length) return Promise.resolve(false);
+    var id = ids[ids.length - 1];
+    closeOne(id, reason || 'escape');
+    return new Promise(function (resolve) {
+      window.setTimeout(function () { sync(); resolve(true); }, waitMs([id]));
+    });
+  }
+
+  /* 非同步進場：關完其他彈層才呼叫 opener，回傳 Promise<openerResult> */
+  function requestOpen(id, opener) {
+    var reg = registry[id];
+    if (!reg) return opener();
+
+    var others = openIds().filter(function (x) { return x !== id; });
+    if (!others.length) {
+      var result = opener();
+      switching = false;
+      sync();
+      emit('vtn:modal-open', { id: id });
+      return result;
+    }
+
+    switching = true;
+    emit('vtn:modal-switching', { from: others, to: id });
+    others.forEach(function (x) { closeOne(x, 'switch'); });
+
+    return new Promise(function (resolve) {
+      window.setTimeout(function () {
+        var result = opener();
+        switching = false;
+        sync();
+        emit('vtn:modal-open', { id: id, switchedFrom: others });
+        resolve(result);
+      }, waitMs(others));
+    });
+  }
+
+  /* 同步進場：給必須立刻拿到 controller 的 dialog 使用。
+     舊層立即開始淡出，新層以 delayShow 延遲揭示，視覺上仍是一次只見一層。 */
+  function requestOpenSync(id, opener) {
+    var others = openIds().filter(function (x) { return x !== id; });
+    if (others.length) {
+      emit('vtn:modal-switching', { from: others, to: id });
+      others.forEach(function (x) { closeOne(x, 'switch'); });
+    }
+    var result = opener();
+    sync();
+    emit('vtn:modal-open', { id: id, switchedFrom: others });
+    return result;
+  }
+
+  function register(id, spec) {
+    registry[id] = Object.assign({ animMs: 260 }, spec || {});
+    if (order.indexOf(id) === -1) order.push(id);
+  }
+
+  function sync() {
+    var ids = openIds();
+    var active = ids.length ? ids[ids.length - 1] : null;
+
+    if (active !== lastActive) {
+      if (active) emit('vtn:modal-active', { id: active });
+      else emit('vtn:modals-cleared', {});
+      lastActive = active;
+    }
+
+    var shouldLock = ids.length > 0;
+    if (shouldLock === locked) return;
+    locked = shouldLock;
+    /* 只有確認沒有任何彈層留在 DOM，才解除文件級滾動鎖 */
+    document.body.style.overflow = locked ? 'hidden' : '';
+  }
+
+  function init() {
+    var host = document.getElementById('appShell') || document.body;
+
+    /* 各模組的 ESC / 遮罩點擊會自行 close()，用 MutationObserver 事後收口狀態，
+       不必逐個修改既有模組。 */
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function () { sync(); });
+      observer.observe(host, {
+        attributes: true,
+        attributeFilter: ['class', 'hidden'],
+        childList: true,
+        subtree: true
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || switching) return;
+      if (!openIds().length) return;
+      event.preventDefault();
+      closeActive('escape');
+    }, true);
+
+    sync();
+  }
+
+  VTN.overlay = {
+    register: register,
+    isOpen: isOpen,
+    openIds: openIds,
+    active: function () {
+      var ids = openIds();
+      return ids.length ? ids[ids.length - 1] : null;
+    },
+    requestOpen: requestOpen,
+    requestOpenSync: requestOpenSync,
+    closeOne: closeOne,
+    closeAll: closeAll,
+    closeActive: closeActive,
+    sync: sync,
+    init: init
+  };
+})();
+
 /* ===== src/js/25-ui.js ===== */
 /* =============================================================================
  * 25-ui — 對話框、提示、朗讀區、AI 狀態徽章
@@ -9834,7 +10654,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
     var mask = U.node('div', { class: 'vtn-modal-mask' });
     var modal = U.node('section', {
-      class: 'vtn-modal',
+      class: 'vtn-modal' + (opts.className ? ' ' + opts.className : ''),
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': titleId,
@@ -9848,6 +10668,20 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       text: opts.titleKey ? VTN.i18n.t(opts.titleKey) : (opts.title || '')
     });
     if (opts.titleKey) title.setAttribute('data-i18n', opts.titleKey);
+
+    var titleWrap = U.node('div', { class: 'vtn-modal__title-wrap' });
+    titleWrap.appendChild(title);
+    var subtitle = null;
+    if (opts.subtitle || opts.subtitleKey) {
+      subtitle = U.node('p', {
+        class: 'vtn-modal__subtitle',
+        text: opts.subtitleKey
+          ? VTN.i18n.t(opts.subtitleKey, opts.subtitleVars)
+          : opts.subtitle
+      });
+      titleWrap.appendChild(subtitle);
+    }
+
     var closeBtn = U.node('button', {
       class: 'vtn-modal__close',
       type: 'button',
@@ -9855,7 +10689,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       'data-i18n-aria': 'common.close'
     });
     closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-    head.appendChild(title);
+    head.appendChild(titleWrap);
     head.appendChild(closeBtn);
 
     var body = U.node('div', { class: 'vtn-modal__body' });
@@ -9867,6 +10701,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
     var previousFocus = document.activeElement;
     var closed = false;
+    var revealTimer = null;
     var controller = {
       mask: mask,
       modal: modal,
@@ -9874,6 +10709,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       close: close,
       title: title,
       setTitle: function (t) { title.textContent = t; },
+      setSubtitle: function (value) { if (subtitle) subtitle.textContent = value; },
       refresh: refreshDialog
     };
 
@@ -9964,6 +10800,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     function close(reason) {
       if (closed) return;
       closed = true;
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
       document.removeEventListener('keydown', onKeydown, true);
       openDialogs = openDialogs.filter(function (d) { return d !== controller; });
       mask.classList.remove('is-open');
@@ -9985,11 +10822,17 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     var shell = document.getElementById('appShell') || document.body;
     shell.appendChild(mask);
     openDialogs.push(controller);
-    requestAnimationFrame(function () {
+    function reveal() {
+      if (closed) return;
       mask.classList.add('is-open');
       var focusTarget = modal.querySelector('[data-autofocus]') ||
         modal.querySelector('input, textarea, select, button.vtn-btn, button');
       if (focusTarget) focusTarget.focus();
+    }
+    requestAnimationFrame(function () {
+      /* 切換彈層時先讓舊層淡出，新層延後揭示，不會出現兩層遮罩疊加 */
+      if (opts.delayShow) revealTimer = window.setTimeout(reveal, opts.delayShow);
+      else reveal();
     });
 
     return controller;
@@ -10123,6 +10966,444 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     closeAll: function () {
       openDialogs.slice().forEach(function (d) { d.close('all'); });
     }
+  };
+})();
+
+/* ===== src/js/27-engagement.js ===== */
+/* =============================================================================
+ * 27-engagement — 感謝 / 收藏 / 分享 / 回饋條
+ * -----------------------------------------------------------------------------
+ * 所有寫入先經 10-store，API 部分先用 mock，方便在沒有後端時驗證完整互動。
+ * ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var VTN = window.VTN;
+  var U = VTN.util;
+
+  function t(key, vars) { return VTN.i18n.t(key, vars); }
+
+  function storyId(story) {
+    return story && (story.id || story.storyId);
+  }
+
+  function isWeChat() {
+    return /MicroMessenger/i.test(window.navigator.userAgent || '');
+  }
+
+  function canonicalUrl(story) {
+    var id = storyId(story);
+    var base = window.location.origin + window.location.pathname;
+    return base + '#stories?story=' + encodeURIComponent(id || '');
+  }
+
+  function findRecord(id) {
+    if (!VTN.store || !VTN.store.records || !VTN.store.records.all) return null;
+    var records = VTN.store.records.all() || [];
+    for (var i = 0; i < records.length; i += 1) {
+      if (records[i].id === id) return records[i];
+    }
+    return null;
+  }
+
+  function isOwner(story) {
+    var session = VTN.store.session();
+    var me = String((session && session.email) || VTN.store.ownerId() || '').toLowerCase();
+    if (!me) return false;
+    var record = findRecord(storyId(story));
+    if (record && record.owner) return String(record.owner).toLowerCase() === me;
+    var owner = (story && (story.ownerId || story.owner || story.authorId || story.author || story.tellerId || story.teller));
+    return owner ? String(owner).toLowerCase() === me : false;
+  }
+
+  function resolveStory(id) {
+    if (VTN.stories && VTN.stories.get) return VTN.stories.get(id);
+    return null;
+  }
+
+  /* ---------------- Mock API（等待後端對接） ---------------- */
+
+  function requestToggle(kind, id, value) {
+    // TODO: 替換真實接口：POST /api/engagement/{kind} { storyId: id, value: value }
+    return new Promise(function (resolve, reject) {
+      window.setTimeout(function () {
+        if (!id) { reject(new Error('missing story id')); return; }
+        resolve(!!value);
+      }, 220);
+    });
+  }
+
+  function requestFavorites() {
+    // TODO: 替換真實接口：GET /api/favorites，返回 [{ id, title, cover, invalid, at }]
+    return Promise.resolve(VTN.store.engagement.favorites());
+  }
+
+  function requestFeedback(id) {
+    // TODO: 替換真實接口：GET /api/stories/{id}/feedback-count
+    return Promise.resolve(VTN.store.engagement.feedbackOf(id));
+  }
+
+  /* ---------------- 通用複製 ---------------- */
+
+  function copyText(text) {
+    if (window.navigator.clipboard && window.isSecureContext) {
+      return window.navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    try {
+      var box = document.createElement('textarea');
+      box.value = text;
+      box.setAttribute('readonly', 'readonly');
+      box.style.position = 'fixed';
+      box.style.opacity = '0';
+      document.body.appendChild(box);
+      box.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(box);
+      return !!ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ---------------- 分享 ---------------- */
+
+  function shareStory(story) {
+    var url = canonicalUrl(story);
+    var payload = {
+      title: story.title || '',
+      text: (story.summary || story.formalText || '').slice(0, 160),
+      url: url
+    };
+    if (window.navigator.share) {
+      window.navigator.share(payload).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        openShareSheet(story);
+      });
+      return;
+    }
+    openShareSheet(story);
+  }
+
+  function openShareSheet(story) {
+    var url = canonicalUrl(story);
+    var body = U.node('div', { class: 'share-sheet' });
+
+    if (isWeChat()) {
+      var guide = U.node('div', { class: 'share-sheet__wechat' });
+      guide.appendChild(U.node('p', {
+        class: 'share-sheet__guide-title', 'data-i18n': 'share.wechat.title', text: t('share.wechat.title')
+      }));
+      guide.appendChild(U.node('p', {
+        class: 'share-sheet__guide-body', 'data-i18n': 'share.wechat.body', text: t('share.wechat.body')
+      }));
+      body.appendChild(guide);
+    }
+
+    var copy = U.node('button', {
+      class: 'vtn-btn vtn-btn--solid share-sheet__copy', type: 'button',
+      'data-i18n': 'share.copy', text: t('share.copy')
+    });
+    copy.innerHTML = '<i class="fa-solid fa-link" aria-hidden="true"></i><span>' +
+      U.escapeHtml(t('share.copy')) + '</span>';
+    copy.addEventListener('click', function () {
+      copyText(url).then(function (ok) {
+        VTN.ui.toast(t(ok ? 'share.copied' : 'engage.action.fail'), ok ? 'success' : 'error');
+      });
+    });
+    body.appendChild(copy);
+
+    var channels = U.node('div', { class: 'share-sheet__channels' });
+    var wa = U.node('a', {
+      class: 'share-sheet__channel',
+      href: 'https://wa.me/?text=' + encodeURIComponent((story.title || '') + ' ' + url),
+      target: '_blank', rel: 'noopener'
+    });
+    wa.innerHTML = '<i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>' +
+      U.escapeHtml(t('share.whatsapp')) + '</span>';
+    var fb = U.node('a', {
+      class: 'share-sheet__channel',
+      href: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url),
+      target: '_blank', rel: 'noopener'
+    });
+    fb.innerHTML = '<i class="fa-brands fa-facebook" aria-hidden="true"></i><span>' +
+      U.escapeHtml(t('share.facebook')) + '</span>';
+    channels.appendChild(wa);
+    channels.appendChild(fb);
+    body.appendChild(channels);
+
+    VTN.ui.dialog({
+      titleKey: 'share.title',
+      body: body,
+      actions: [{ labelKey: 'common.close', kind: 'quiet' }]
+    });
+  }
+
+  /* ---------------- 感謝 / 收藏按鈕 ---------------- */
+
+  function buttonMarkup(kind, value, busy) {
+    if (busy) {
+      return '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('engage.loading')) + '</span>';
+    }
+    if (kind === 'thanks') {
+      return '<i class="' + (value ? 'fa-solid' : 'fa-regular') + ' fa-heart" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t(value ? 'engage.thanked' : 'engage.thanks')) + '</span>';
+    }
+    return '<i class="' + (value ? 'fa-solid' : 'fa-regular') + ' fa-bookmark" aria-hidden="true"></i><span>' +
+      U.escapeHtml(t(value ? 'engage.favorited' : 'engage.favorite')) + '</span>';
+  }
+
+  function actionButton(story, kind) {
+    var id = storyId(story);
+    var button = U.node('button', {
+      class: 'story-actions__btn story-actions__btn--' + kind,
+      type: 'button'
+    });
+    var busy = false;
+
+    function render() {
+      var value = kind === 'thanks' ? VTN.store.engagement.isThanked(id) : VTN.store.engagement.isFavorite(id);
+      button.setAttribute('aria-pressed', value ? 'true' : 'false');
+      button.setAttribute('aria-busy', busy ? 'true' : 'false');
+      button.setAttribute('aria-label', t(kind === 'thanks' ? 'engage.thanksAria' : 'engage.favoriteAria', { title: story.title || '' }));
+      button.classList.toggle('is-active', !!value);
+      button.disabled = busy;
+      button.innerHTML = buttonMarkup(kind, value, busy);
+    }
+
+    render();
+
+    button.addEventListener('click', function () {
+      if (busy) return;
+      var previous = kind === 'thanks' ? VTN.store.engagement.isThanked(id) : VTN.store.engagement.isFavorite(id);
+      var next = !previous;
+      busy = true;
+      render();
+      requestToggle(kind, id, next).then(function () {
+        if (kind === 'thanks') VTN.store.engagement.setThanked(id, next);
+        else VTN.store.engagement.setFavorite(id, next, { title: story.title || '', at: new Date().toISOString() });
+        busy = false;
+        render();
+      }).catch(function () {
+        busy = false;
+        render();
+        VTN.ui.toast(t('engage.action.fail'), 'error');
+      });
+    });
+
+    U.on('vtn:lang-changed', render);
+    U.on('vtn:engagement-changed', function (detail) {
+      if (detail && detail.id === id) render();
+    });
+    return button;
+  }
+
+  function shareButton(story) {
+    var button = U.node('button', {
+      class: 'story-actions__btn story-actions__btn--share', type: 'button',
+      'aria-label': t('engage.shareAria', { title: story.title || '' })
+    });
+    button.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>' +
+      U.escapeHtml(t('engage.share')) + '</span>';
+    button.addEventListener('click', function () { shareStory(story); });
+    U.on('vtn:lang-changed', function () {
+      button.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('engage.share')) + '</span>';
+    });
+    return button;
+  }
+
+  function actionRow(story) {
+    var row = U.node('div', { class: 'story-actions' });
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', t('engage.share'));
+    row.appendChild(actionButton(story, 'thanks'));
+    row.appendChild(actionButton(story, 'favorite'));
+    row.appendChild(shareButton(story));
+    return row;
+  }
+
+  /* ---------------- 講者回饋條 / 我的故事角標 ---------------- */
+
+  function feedbackBar(story) {
+    if (!isOwner(story)) return null;
+    var bar = U.node('div', { class: 'story-feedback-bar' });
+    function render() {
+      var count = VTN.store.engagement.feedbackOf(storyId(story));
+      var text = count === 0 ? t('engage.feedback.empty') : (count > 999 ? '999+' : t('engage.feedback.count', { n: count }));
+      bar.innerHTML = '<i class="fa-regular fa-comment-dots" aria-hidden="true"></i><span>' +
+        U.escapeHtml(text) + '</span>';
+    }
+    render();
+    U.on('vtn:engagement-changed', function (detail) {
+      if (detail && detail.id === storyId(story)) render();
+    });
+    U.on('vtn:lang-changed', render);
+    return bar;
+  }
+
+  function badgeText(id) {
+    var n = VTN.store.engagement.isThanked(id) ? 1 : 0;
+    var m = VTN.store.engagement.isFavorite(id) ? 1 : 0;
+    if (n + m === 0) return '';
+    return t('engage.badge', { n: n, m: m });
+  }
+
+  /* ---------------- 我的收藏 ---------------- */
+
+  function favoritesList() {
+    var map = VTN.store.engagement.favorites();
+    return Object.keys(map || {}).map(function (id) {
+      var meta = map[id] || {};
+      var story = resolveStory(id);
+      var invalid = !story || story.deleted === true || story.status === 'private' || story.scope === 'private';
+      var type = (story && VTN.stories && VTN.stories.storyTypeOf)
+        ? VTN.stories.storyTypeOf(story)
+        : (meta.storyType || 'other');
+      var icon = (story && VTN.stories && VTN.stories.typeIcon)
+        ? VTN.stories.typeIcon(type)
+        : (meta.icon || 'fa-landmark');
+      return {
+        id: id,
+        title: meta.title || (story && story.title) || id,
+        cover: meta.cover || (story && story.cover) || '',
+        teller: meta.teller || (story && story.teller) || '',
+        type: type || 'other',
+        icon: icon || 'fa-landmark',
+        invalid: !!invalid,
+        at: meta.at || ''
+      };
+    });
+  }
+
+  function openFavorites() {
+    var body = U.node('div', { class: 'favorite-list' });
+    var dialogController = null;
+    var initialCount = favoritesList().length;
+
+    function render() {
+      body.textContent = '';
+      var items = favoritesList();
+      if (dialogController && dialogController.setSubtitle) {
+        dialogController.setSubtitle(t('favorite.count', { n: items.length }));
+      }
+
+      if (!items.length) {
+        var empty = U.node('div', { class: 'favorite-empty' });
+        empty.innerHTML = '<i class="fa-regular fa-box-open" aria-hidden="true"></i>' +
+          '<p data-i18n="favorite.empty">' + U.escapeHtml(t('favorite.empty')) + '</p>';
+        body.appendChild(empty);
+        return;
+      }
+
+      items.forEach(function (item) {
+        var row = U.node('article', {
+          class: 'favorite-card' + (item.invalid ? ' is-invalid' : '')
+        });
+
+        var cover = U.node('span', {
+          class: 'favorite-card__cover story-item__cover--' + item.type
+        });
+        if (item.cover) {
+          cover.appendChild(U.node('img', { src: item.cover, alt: '' }));
+        } else {
+          cover.innerHTML = '<i class="fa-solid ' + U.escapeHtml(item.icon) + '" aria-hidden="true"></i>';
+        }
+        row.appendChild(cover);
+
+        var info = U.node('div', { class: 'favorite-card__info' });
+        info.appendChild(U.node('h3', { class: 'favorite-card__title', text: item.title }));
+
+        if (item.invalid) {
+          var badge = U.node('span', {
+            class: 'favorite-card__badge', 'data-i18n': 'favorite.invalid', text: t('favorite.invalid')
+          });
+          info.appendChild(badge);
+        } else if (item.teller) {
+          var teller = U.node('p', { class: 'favorite-card__teller' });
+          teller.appendChild(U.node('span', { text: t('favorite.teller') }));
+          teller.appendChild(document.createTextNode(' · '));
+          teller.appendChild(U.node('span', { text: item.teller }));
+          info.appendChild(teller);
+        }
+        row.appendChild(info);
+
+        var remove = U.node('button', {
+          class: 'favorite-card__remove', type: 'button',
+          'aria-label': t('favorite.removeAria', { title: item.title }),
+          'data-i18n-aria': 'favorite.removeAria'
+        });
+        remove.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+        remove.addEventListener('click', function (event) {
+          event.stopPropagation();
+          if (row.classList.contains('is-removing')) return;
+          row.classList.add('is-removing');
+          window.setTimeout(function () {
+            VTN.store.engagement.setFavorite(item.id, false);
+            VTN.ui.toast(t('favorite.removed'), 'success');
+            render();
+          }, 300);
+        });
+        row.appendChild(remove);
+
+        if (!item.invalid) {
+          row.setAttribute('tabindex', '0');
+          row.setAttribute('role', 'button');
+          row.setAttribute('aria-label', t('favorite.openAria', { title: item.title }));
+
+          function openStory() {
+            if (row.classList.contains('is-removing')) return;
+            if (dialogController) dialogController.close('open-story');
+            VTN.router.go('stories', { story: item.id });
+            /* 路由器只在帶 t 參數時才會呼叫 select()；這裡補上，確保詳情抽屜一定打開。 */
+            if (VTN.stories && VTN.stories.select) {
+              VTN.stories.select(item.id, { updateUrl: false, source: 'favorites' });
+            }
+          }
+
+          row.addEventListener('click', openStory);
+          row.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              openStory();
+            }
+          });
+        }
+
+        body.appendChild(row);
+      });
+    }
+
+    render();
+    dialogController = VTN.ui.dialog({
+      className: 'vtn-modal--favorites',
+      titleKey: 'favorite.title',
+      subtitleKey: 'favorite.count',
+      subtitleVars: { n: initialCount },
+      body: body,
+      i18nRefresh: render,
+      actions: [{ labelKey: 'common.close', kind: 'quiet' }]
+    });
+    render();
+    U.on('vtn:lang-changed', render);
+  }
+
+  VTN.engagement = {
+    actionButton: actionButton,
+    actionRow: actionRow,
+    feedbackBar: feedbackBar,
+    badgeText: badgeText,
+    favoritesList: favoritesList,
+    openFavorites: openFavorites,
+    shareStory: shareStory,
+    isOwner: isOwner,
+    requestFavorites: requestFavorites,
+    requestFeedback: requestFeedback
   };
 })();
 
@@ -11463,11 +12744,18 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     }), 'line'));
     host.appendChild(tags);
 
+    var footer = U.node('div', { class: 'story-detail__footer' });
     var media = resolveMedia(story);
     if (media.type === 'audio') {
-      host.appendChild(audioPlayerNode(story));
+      footer.appendChild(audioPlayerNode(story));
     } else {
-      host.appendChild(mediaLaunchNode(story, media));
+      footer.appendChild(mediaLaunchNode(story, media));
+    }
+    if (VTN.engagement) footer.appendChild(VTN.engagement.actionRow(story));
+
+    if (VTN.engagement) {
+      var feedback = VTN.engagement.feedbackBar(story);
+      if (feedback) host.appendChild(feedback);
     }
 
     if (story.correctedText) {
@@ -11488,41 +12776,34 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     var audioSeek = function (sec) { VTN.audio.playStory(story.id, sec); };
     host.appendChild(buildTranscript(story, audioSeek));
 
-    var actions = U.node('div', { class: 'story-detail__actions' });
+    if (VTN.engagement && VTN.engagement.isOwner(story)) {
+      var ownerActions = U.node('div', { class: 'story-detail__actions' });
 
-    var shareBtn = U.node('button', { class: 'vtn-btn vtn-btn--solid', type: 'button' });
-    shareBtn.innerHTML = '<i class="fa-solid fa-link" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.share')) + '</span>';
-    shareBtn.addEventListener('click', function () {
-      var url = shareUrl(story.id);
-      U.copyText(url).then(function (ok) {
-        VTN.ui.toast(ok ? t('story.shareCopied') : t('story.shareFailed', { url: url }), ok ? 'success' : 'error');
+      var scopeBtn = U.node('button', { class: 'vtn-btn', type: 'button' });
+      scopeBtn.innerHTML = '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('story.scope')) + '</span>';
+      scopeBtn.addEventListener('click', function () { openScopeDialog(story); });
+      ownerActions.appendChild(scopeBtn);
+
+      var corrBtn = U.node('button', { class: 'vtn-btn vtn-btn--quiet', type: 'button' });
+      corrBtn.innerHTML = '<i class="fa-solid fa-file-pen" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('story.correct')) + '</span>';
+      corrBtn.addEventListener('click', function () {
+        if (VTN.account) VTN.account.openCorrection(story);
       });
-    });
-    actions.appendChild(shareBtn);
+      ownerActions.appendChild(corrBtn);
 
-    var scopeBtn = U.node('button', { class: 'vtn-btn', type: 'button' });
-    scopeBtn.innerHTML = '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.scope')) + '</span>';
-    scopeBtn.addEventListener('click', function () { openScopeDialog(story); });
-    actions.appendChild(scopeBtn);
+      var withdrawBtn = U.node('button', { class: 'vtn-btn vtn-btn--danger', type: 'button' });
+      withdrawBtn.innerHTML = '<i class="fa-solid fa-ban" aria-hidden="true"></i><span>' +
+        U.escapeHtml(t('story.withdraw')) + '</span>';
+      withdrawBtn.addEventListener('click', function () {
+        if (VTN.account) VTN.account.openWithdraw(story);
+      });
+      ownerActions.appendChild(withdrawBtn);
+      host.appendChild(ownerActions);
+    }
 
-    var corrBtn = U.node('button', { class: 'vtn-btn vtn-btn--quiet', type: 'button' });
-    corrBtn.innerHTML = '<i class="fa-solid fa-file-pen" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.correct')) + '</span>';
-    corrBtn.addEventListener('click', function () {
-      if (VTN.account) VTN.account.openCorrection(story);
-    });
-    actions.appendChild(corrBtn);
-
-    var withdrawBtn = U.node('button', { class: 'vtn-btn vtn-btn--danger', type: 'button' });
-    withdrawBtn.innerHTML = '<i class="fa-solid fa-ban" aria-hidden="true"></i><span>' +
-      U.escapeHtml(t('story.withdraw')) + '</span>';
-    withdrawBtn.addEventListener('click', function () {
-      if (VTN.account) VTN.account.openWithdraw(story);
-    });
-    actions.appendChild(withdrawBtn);
-    host.appendChild(actions);
+    host.appendChild(footer);
 
     host.appendChild(U.node('p', {
       class: 'story-detail__note',
@@ -12606,12 +13887,15 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
 /* ===== src/js/35-map.js ===== */
 /* =============================================================================
- * 35-map — 故事地圖（MapLibre GL JS 3D 主引擎 + Leaflet 2D 兜底）
+ * 35-map — 故事地圖（Mapbox GL JS 3D 主引擎 + MapLibre/OpenFreeMap 降級 + Leaflet 2D 兜底）
  * -----------------------------------------------------------------------------
- * 為什麼是 MapLibre 而不是 Mapbox：
- *   * 同樣做到 2D/3D、pitch、建築擠出，但不需要 access token；
- *   * 底圖用 OpenFreeMap（免費、無 key），Mapbox 免費額度用完會即場斷圖；
- *   * 失敗時自動退回 Leaflet + OSM，再失敗才用手繪示意圖，路演不會開天窗。
+ * 引擎優先順序（任何一層失敗都不會白屏）：
+ *   1. Mapbox GL JS + mapbox://styles/mapbox/standard（需 public token，由 config.js 提供）
+ *   2. MapLibre GL JS + OpenFreeMap（無 key，Mapbox 失敗／超時／無 token 時自動降級）
+ *   3. Leaflet + OSM（WebGL 不可用時的最後 2D 兜底）
+ *
+ * Token 安全：public token 只存於 .env（git 忽略），建置時注入 frontend/config.js
+ *   （git 忽略）成為 window.VTN_MAPBOX_TOKEN；原始碼與單檔 HTML 都不含任何 token。
  *
  * 私隱：
  *   * 只畫約 800 米模糊圈，永不顯示精確 GPS；
@@ -12629,21 +13913,29 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   var VTN = window.VTN;
   var U = VTN.util;
 
+  var MAPBOX_VERSION = '3.9.0';
+  var MAPBOX_CDN = 'https://api.mapbox.com/mapbox-gl-js/v' + MAPBOX_VERSION + '/';
+  var MAPBOX_STYLE = 'mapbox://styles/mapbox/standard';
   var MAPLIBRE_VERSION = '4.7.1';
   var MAPLIBRE_CDN = 'https://cdn.jsdelivr.net/npm/maplibre-gl@' + MAPLIBRE_VERSION + '/dist/';
   var DEFAULT_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
   var LEAFLET_VERSION = '1.9.4';
   var LEAFLET_CDN = 'https://cdn.jsdelivr.net/npm/leaflet@' + LEAFLET_VERSION + '/dist/';
   var HK_CENTER = [114.085, 22.468];
+  /* Mapbox Standard 首次載入 style/sprite/glyph 實測約 20 秒，5 秒硬超時會誤殺
+     （只有 error 事件即時降級）；這裡給 25 秒上限，仍然「失敗/報錯立刻回退」。 */
+  var MAPBOX_TIMEOUT_MS = 25000; // Mapbox load 逾時上限 → 降級 MapLibre
   var STYLE_TIMEOUT_MS = 11000;
   var LOAD_TIMEOUT_MS = 12000;
   var PIN_MIN_ZOOM = 9.4;
 
   var el = null;
-  var ml = null;                 // MapLibre 實例
+  var ml = null;                 // GL 實例（Mapbox 或 MapLibre，API 相容共用）
   var leaflet = null;            // Leaflet 實例（兜底）
   var leafletLayer = null;
-  var engine = 'idle';           // idle | loading | maplibre | leaflet | failed
+  var engine = 'idle';           // idle | loading | mapbox | maplibre | leaflet | failed
+  var glLib = null;              // 當前 GL 全域物件：window.mapboxgl 或 window.maplibregl
+  var fallbackRequested = false; // 防止超時與 error 事件重複觸發降級
   var markers = {};
   var is3D = false;
   var booted = false;
@@ -12776,13 +14068,132 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     if (loading) loading.classList.add('is-hidden');
   }
 
+  /* GL 引擎統一判斷：Mapbox 與 MapLibre 共用 ml 實例與圖層 API */
+  function isGl() {
+    return (engine === 'mapbox' || engine === 'maplibre') && !!ml;
+  }
+  function mapboxToken() {
+    var token = window.VTN_MAPBOX_TOKEN;
+    return typeof token === 'string' ? token.trim() : '';
+  }
+
+  /* -------- Mapbox 主引擎（失敗／無 token → 降級 MapLibre） -------- */
+  function createMapbox() {
+    var token = mapboxToken();
+    if (!token || token.indexOf('pk.') !== 0) {
+      if (window.console) console.warn('[VTN] Mapbox token missing/invalid — falling back to OpenFreeMap');
+      createMapLibre();
+      return;
+    }
+
+    engine = 'loading';
+    fallbackRequested = false;
+    loadCss(MAPBOX_CDN + 'mapbox-gl.css', 'mapbox-css');
+
+    loadScript(MAPBOX_CDN + 'mapbox-gl.js', 'mapbox-js').then(function () {
+      if (!window.mapboxgl) throw new Error('mapboxgl-missing');
+      window.mapboxgl.accessToken = token;
+      if (window.mapboxgl.supported && !window.mapboxgl.supported({ failIfMajorPerformanceCaveat: false })) {
+        throw new Error('webgl-unsupported');
+      }
+      if (fallbackRequested) return;
+
+      var loaded = false;
+      var styleUrl = window.VTN_MAP_STYLE || MAPBOX_STYLE;
+      glLib = window.mapboxgl;
+      ml = new window.mapboxgl.Map({
+        container: el,
+        style: styleUrl,
+        center: HK_CENTER,
+        zoom: 12,
+        pitch: 0,
+        bearing: 0,
+        maxPitch: 70,
+        attributionControl: false,
+        dragRotate: true,
+        antialias: true
+      });
+
+      /* 載入上限 25 秒（Standard 首次約 20 秒）；error 事件即時降級 */
+      var bootTimer = setTimeout(function () {
+        if (!loaded) fallbackToMapLibre('mapbox-timeout');
+      }, MAPBOX_TIMEOUT_MS);
+
+      ml.on('load', function () {
+        if (fallbackRequested) return;
+        loaded = true;
+        clearTimeout(bootTimer);
+        engine = 'mapbox';
+        el.classList.add('is-ready');
+        el.classList.remove('is-failed');
+        hideLoading();
+        setNote('atlas.tiles.mapbox');
+        addStorySources();
+        render(true);
+        fitAll();
+        ml.on('moveend', updateViewportCount);
+        ml.on('zoom', syncPinVisibility);
+        ml.on('click', onGlClick);
+        updateViewportCount();
+      });
+
+      ml.on('error', function (event) {
+        var message = event && event.error ? String(event.error.message || '') : '';
+        if (!loaded) {
+          if (window.console) console.warn('[VTN] mapbox error — fallback to OpenFreeMap', message);
+          clearTimeout(bootTimer);
+          fallbackToMapLibre('mapbox-error');
+        } else if (window.console) {
+          console.warn('[VTN] mapbox tile warning', message);
+        }
+      });
+    }).catch(function (error) {
+      if (window.console) console.warn('[VTN] mapbox unavailable', error && error.message);
+      fallbackToMapLibre('mapbox-load-failed');
+    });
+  }
+
+  /* MapLibre 降級（無 key，OpenFreeMap）；再失敗才到 Leaflet */
+  function fallbackToMapLibre(reason) {
+    if (fallbackRequested || engine === 'maplibre' || engine === 'leaflet' || engine === 'failed') return;
+    fallbackRequested = true;
+    if (window.console) console.warn('[VTN] map engine fallback → MapLibre/OpenFreeMap:', reason);
+    if (ml) { try { ml.remove(); } catch (e) { /* ignore */ } ml = null; }
+    markers = {};
+    createMapLibre();
+  }
+
+  function onGlClick(event) {
+    var features = [];
+    try {
+      features = ml.queryRenderedFeatures(event.point, { layers: ['vtn-cluster'] });
+    } catch (e) { features = []; }
+    if (features.length) {
+      if (VTN.metrics) VTN.metrics.track('cluster.click', {
+        count: Number(features[0].properties.point_count) || 0,
+        zoom: ml.getZoom(), engine: engine
+      });
+      var clusterId = features[0].properties.cluster_id;
+      var source = ml.getSource('vtn-stories');
+      if (source && source.getClusterExpansionZoom) {
+        source.getClusterExpansionZoom(clusterId).then(function (zoom) {
+          ml.easeTo({ center: features[0].geometry.coordinates, zoom: zoom + 0.2, duration: 620 });
+        }).catch(function () { /* ignore */ });
+      }
+      return;
+    }
+    if (VTN.sheet && VTN.sheet.isOpen()) VTN.sheet.close('map');
+  }
+
   function createMapLibre() {
     engine = 'loading';
+    fallbackRequested = false;
     var styleUrl = window.VTN_MAP_STYLE || DEFAULT_STYLE;
     loadCss(MAPLIBRE_CDN + 'maplibre-gl.css', 'maplibre-css');
 
     loadScript(MAPLIBRE_CDN + 'maplibre-gl.js', 'maplibre-js').then(function () {
       if (!window.maplibregl) throw new Error('maplibre-missing');
+      glLib = window.maplibregl;
       if (window.maplibregl.supported && !window.maplibregl.supported({ failIfMajorPerformanceCaveat: false })) {
         throw new Error('webgl-unsupported');
       }
@@ -12828,32 +14239,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
         }
       });
 
-      ml.on('click', function (event) {
-        var features = [];
-        try {
-          features = ml.queryRenderedFeatures(event.point, { layers: ['vtn-cluster'] });
-        } catch (e) { features = []; }
-        if (features.length) {
-          /* 低縮放聚合氣泡：展開視角，不算「點開故事」 */
-          if (VTN.metrics) VTN.metrics.track('cluster.click', {
-            count: Number(features[0].properties.point_count) || 0,
-            zoom: ml.getZoom(), engine: 'maplibre'
-          });
-          var clusterId = features[0].properties.cluster_id;
-          var source = ml.getSource('vtn-stories');
-          if (source && source.getClusterExpansionZoom) {
-            source.getClusterExpansionZoom(clusterId).then(function (zoom) {
-              ml.easeTo({
-                center: features[0].geometry.coordinates,
-                zoom: zoom + 0.2,
-                duration: 620
-              });
-            }).catch(function () { /* ignore */ });
-          }
-          return;
-        }
-        if (VTN.sheet && VTN.sheet.isOpen()) VTN.sheet.close('map');
-      });
+      ml.on('click', onGlClick);
 
       ml.on('zoom', syncPinVisibility);
     }).catch(function (error) {
@@ -12966,6 +14352,16 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
   function add3DBuildings() {
     if (!ml || ml.getLayer('vtn-buildings-3d')) return;
+    if (engine === 'mapbox') {
+      /* Mapbox Standard 內建 3D 建築（slot 系統），getStyle() 不暴露 vector source。
+         開啟內建 3D 物件即可，自訂 fill-extrusion 圖層在 Standard 下不適用。 */
+      try {
+        if (ml.setConfigProperty) ml.setConfigProperty('basemap', 'show3dObjects', true);
+      } catch (e) {
+        if (window.console) console.warn('[VTN] mapbox 3D objects config skipped', e);
+      }
+      return;
+    }
     var style = ml.getStyle();
     if (!style || !style.sources) return;
     var sourceId = null;
@@ -13103,7 +14499,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   function trackPinClick(storyId, kind) {
     if (!VTN.metrics) return;
     var zoom = 0;
-    if (engine === 'maplibre' && ml) zoom = ml.getZoom();
+    if (isGl()) zoom = ml.getZoom();
     else if (engine === 'leaflet' && leaflet) zoom = leaflet.getZoom();
     var meta = { zoom: zoom, engine: engine };
     if (kind === 'group') {
@@ -13149,7 +14545,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       var marker = markers[story.id];
       if (!marker) {
         var node = pinElement(story, groups[story.id]);
-        marker = new window.maplibregl.Marker({ element: node, anchor: 'bottom' })
+        marker = new glLib.Marker({ element: node, anchor: 'bottom' })
           .setLngLat([story.location.lng, story.location.lat])
           .addTo(ml);
         markers[story.id] = marker;
@@ -13237,7 +14633,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   }
 
   function render(forceFit) {
-    if (engine !== 'maplibre' || !ml) return;
+    if (!isGl()) return;
     if (ml.getSource('vtn-stories')) {
       ml.getSource('vtn-stories').setData(storiesGeoJson());
     }
@@ -13273,7 +14669,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   function focusStory(storyId) {
     var story = VTN.stories.get(storyId);
     if (!story || !story.location) return;
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       var sheetOpen = VTN.sheet && VTN.sheet.isOpen();
       ml.flyTo({
         center: [story.location.lng, story.location.lat],
@@ -13299,7 +14695,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     var list = (ids || []).map(function (id) { return VTN.stories.get(id); })
       .filter(function (story) { return story && story.location; });
     if (!list.length) return;
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       ml.fitBounds(boundsOf(list), {
         padding: { top: 168, bottom: 236, left: 54, right: 54 },
         duration: 700,
@@ -13335,7 +14731,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
   function set3D(next) {
     is3D = !!next;
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       if (is3D) {
         add3DBuildings();
         /* 3D 要有樓宇才成立：聚焦到最接近市鎮的故事，俯仰 55° 展示山形與樓群 */
@@ -13387,7 +14783,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
   function cycleScene() {
     var stops = sceneStops();
-    if (!stops.length || engine !== 'maplibre' || !ml) return null;
+    if (!stops.length || !isGl()) return null;
     sceneIndex = (sceneIndex + 1) % stops.length;
     var stop = stops[sceneIndex];
     is3D = true;
@@ -13417,7 +14813,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
 
   /* 問答與地圖共用同一個視口範圍，避免「來源數量」口徑分叉 */
   function currentBbox() {
-    var map = engine === 'maplibre' ? ml : engine === 'leaflet' ? leaflet : null;
+    var map = isGl() ? ml : engine === 'leaflet' ? leaflet : null;
     if (!map) return null;
     var b = map.getBounds();
     return [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]];
@@ -13541,7 +14937,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       else if (engine === 'leaflet' && leaflet) leaflet.zoomOut();
     });
     if (reset) reset.addEventListener('click', function () {
-      if (engine === 'maplibre' && ml) {
+      if (isGl()) {
         ml.easeTo({ pitch: is3D ? 48 : 0, bearing: is3D ? -14 : 0, duration: 600 });
         fitAll();
       } else if (engine === 'leaflet' && leaflet) {
@@ -13563,8 +14959,8 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   function ensureVisible() {
     el = el || byId('vtnMap');
     if (!el) return;
-    if (engine === 'idle') { createMapLibre(); return; }
-    if (engine === 'maplibre' && ml) {
+    if (engine === 'idle') { createMapbox(); return; }
+    if (isGl()) {
       setTimeout(function () { try { ml.resize(); } catch (e) { /* ignore */ } }, 30);
     } else if (engine === 'leaflet' && leaflet) {
       setTimeout(function () { try { leaflet.invalidateSize(); } catch (e) { /* ignore */ } }, 30);
@@ -13579,7 +14975,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     state.mode = (next && next.mode) || 'map';
     state.eraYear = next && next.eraYear !== undefined ? next.eraYear : null;
 
-    if (engine === 'maplibre' && ml) {
+    if (isGl()) {
       if (previousMode !== state.mode) {
         setTimeout(function () { try { ml.resize(); } catch (e) { /* ignore */ } }, 30);
       }
@@ -13597,6 +14993,8 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     if (leaflet) { try { leaflet.remove(); } catch (e) { /* ignore */ } }
     ml = null;
     leaflet = null;
+    glLib = null;
+    fallbackRequested = false;
     markers = {};
     engine = 'idle';
   }
@@ -13618,6 +15016,9 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     is3D: function () { return is3D; },
     reset: reset,
     status: function () { return engine; },
+    /* 回傳當前 GL 全域物件（mapboxgl / maplibregl），供外掛模組建立 Marker；
+       Mapbox 與 MapLibre 的 Marker API 相容，调用方無需判斷引擎。 */
+    glLib: function () { return glLib; },
     /* 只讀鉤子：供新增模組在同一地圖實例上掛載自訂圖層，不改變既有 pin / 畫線邏輯 */
     raw: function () { return ml; },
     flyToLngLat: function (lng, lat, zoom) {
@@ -13626,7 +15027,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       catch (e) { /* ignore */ }
     },
     debug: function () {
-      if (engine !== 'maplibre' || !ml) return { engine: engine };
+      if (!isGl()) return { engine: engine };
       var c = ml.getCenter();
       var b = ml.getBounds();
       return {
@@ -14868,6 +16269,14 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     if (rec.rolePlayed) tags.appendChild(U.node('span', { class: 'vtn-rec-pill vtn-rec-pill--gold', text: t('story.rolePlayed') }));
     body.appendChild(tags);
 
+    if (VTN.engagement) {
+      var label = VTN.engagement.badgeText(rec.storyId || rec.id);
+      if (label) {
+        var badge = U.node('div', { class: 'vtn-rec-engagement-badge', text: label });
+        body.appendChild(badge);
+      }
+    }
+
     if (rec.audioDataURL) {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.audioLocalNote') }));
     } else if (rec.audioDropped) {
@@ -15116,6 +16525,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     var onStore = function () { renderAll(); };
     U.on('vtn:store-changed', onStore);
     U.on('vtn:session-changed', onStore);
+    U.on('vtn:engagement-changed', onStore);
     window.addEventListener('storage', function (event) {
       if (event.key === VTN.KEYS.records) renderAll();
     });
@@ -16137,6 +17547,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   var questionMarkers = {};
   var pinZoomBound = false;
   var openQuestionId = null;
+  var suppressCardOutsideUntil = 0;
   var activeContext = null;
   var prevOnChange = null;
 
@@ -16494,10 +17905,11 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       alive[question.id] = true;
       var marker = questionMarkers[question.id];
       if (!marker) {
-        marker = new window.maplibregl.Marker({
+        var GL = (VTN.map.glLib && VTN.map.glLib()) || window.maplibregl || window.mapboxgl;
+        marker = new GL.Marker({
           element: questionPin(question), anchor: 'bottom'
         }).setLngLat([question.lng, question.lat]).addTo(map);
-        /* MapLibre 會把 element 的 aria-label 改成 "Map marker"，這裡重新寫回 */
+        /* GL 引擎會把 element 的 aria-label 改成 "Map marker"，這裡重新寫回 */
         marker.getElement().setAttribute('aria-label',
           t('ask.pinBadge') + '：' + question.questionText);
         questionMarkers[question.id] = marker;
@@ -16519,43 +17931,104 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
   }
 
   /* ---- 模組 4：詳情卡 + 錄音上下文 --------------------------------------- */
+  function closeCard() {
+    if (!card || !card.classList.contains('is-open')) return;
+    card.classList.remove('is-open');
+    card.setAttribute('aria-hidden', 'true');
+    openQuestionId = null;
+    if (VTN.overlay) VTN.overlay.sync();
+  }
+
+  function showQuestionCard(question) {
+    ensureCard();
+    openQuestionId = question.id;
+
+    byId('askCardVillage').textContent = question.village || '';
+    byId('askCardDecade').textContent = question.decade ? t(question.decade) : '';
+    byId('askCardRole').textContent = t('ask.cardFrom') + ' · ' +
+      (question.askerRole ? t(question.askerRole) : '');
+    byId('askCardText').textContent = question.questionText || '';
+    byId('askCardAnswerText').textContent = t('ask.cardAnswer');
+
+    card.setAttribute('aria-hidden', 'false');
+    card.classList.add('is-open');
+    if (VTN.overlay) VTN.overlay.sync();
+  }
+
   function ensureCard() {
     if (card) return;
-    card = node('div', { class: 'ask-card', id: 'askQuestionCard', role: 'dialog' });
+    card = node('div', {
+      class: 'ask-card', id: 'askQuestionCard',
+      role: 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': 'askCardTitle', 'aria-hidden': 'true'
+    });
+
+    /* Header：小 Badge 承載中繼資料，右上角 44×44 關閉鈕 absolute 定位 */
+    var head = node('div', { class: 'ask-card__head' });
+    var badges = node('div', { class: 'ask-card__badges' });
+    badges.appendChild(node('span', {
+      class: 'ask-card__badge ask-card__badge--status',
+      'data-i18n': 'ask.pinBadge', text: t('ask.pinBadge')
+    }));
+    badges.appendChild(node('span', { class: 'ask-card__badge', id: 'askCardVillage' }));
+    badges.appendChild(node('span', { class: 'ask-card__badge', id: 'askCardDecade' }));
+    badges.appendChild(node('span', { class: 'ask-card__badge', id: 'askCardRole' }));
+    head.appendChild(badges);
+
     var closeBtn = node('button', {
-      type: 'button', class: 'ask-card__close', 'data-i18n-aria': 'ask.cancel'
+      type: 'button', class: 'ask-card__close', id: 'askCardClose',
+      'data-i18n-aria': 'ask.cancel', 'aria-label': t('ask.cancel')
     });
     closeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-    closeBtn.addEventListener('click', function () { card.classList.remove('is-open'); });
-    var badge = node('p', { class: 'ask-card__badge' });
-    badge.id = 'askCardBadge';
-    var text = node('p', { class: 'ask-card__text' });
-    text.id = 'askCardText';
+    closeBtn.addEventListener('click', closeCard);
+    head.appendChild(closeBtn);
+    card.appendChild(head);
+
+    /* Body：去掉引號，加大字級與行高，長詞強制折行不溢出 */
+    var body = node('div', { class: 'ask-card__body' });
+    body.appendChild(node('h2', {
+      class: 'ask-card__title', id: 'askCardTitle',
+      'data-i18n': 'ask.cardTitle', text: t('ask.cardTitle')
+    }));
+    body.appendChild(node('p', { class: 'ask-card__text', id: 'askCardText' }));
+    card.appendChild(body);
+
+    /* Footer：單一綠色動作鈕，文案在 430px 內自適應 */
+    var foot = node('div', { class: 'ask-card__foot' });
     var answer = node('button', {
-      type: 'button', class: 'ask-card__answer', id: 'askCardAnswer'
+      type: 'button', class: 'ask-card__answer', id: 'askCardAnswer',
+      'data-i18n-aria': 'ask.cardAnswer', 'aria-label': t('ask.cardAnswer')
     });
+    answer.innerHTML = '<i class="fa-solid fa-microphone-lines" aria-hidden="true"></i>';
+    answer.appendChild(node('span', {
+      id: 'askCardAnswerText', 'data-i18n': 'ask.cardAnswer', text: t('ask.cardAnswer')
+    }));
     answer.addEventListener('click', answerQuestion);
-    card.appendChild(closeBtn);
-    card.appendChild(badge);
-    card.appendChild(text);
-    card.appendChild(answer);
+    foot.appendChild(answer);
+    card.appendChild(foot);
+
     (byId('appShell') || document.body).appendChild(card);
     VTN.i18n.apply(card);
+
+    /* 點卡片外關閉（不另加可見遮罩，避免背景被壓暗兩次） */
+    document.addEventListener('click', function (event) {
+      if (!card.classList.contains('is-open')) return;
+      if (Date.now() < suppressCardOutsideUntil) return;
+      if (card.contains(event.target)) return;
+      if (event.target.closest && event.target.closest('.vtn-qpin')) return;
+      closeCard();
+    }, false);
   }
 
   function openQuestion(id) {
     var question = loadQuestions().filter(function (q) { return q.id === id; })[0];
     if (!question) return;
-    ensureCard();
-    openQuestionId = id;
-    byId('askCardBadge').textContent = t('ask.previewBadge', {
-      village: question.village,
-      decade: t(question.decade),
-      role: t(question.askerRole)
-    });
-    byId('askCardText').textContent = '「' + question.questionText + '」';
-    byId('askCardAnswer').textContent = t('ask.previewAnswer');
-    card.classList.add('is-open');
+    suppressCardOutsideUntil = Date.now() + 400;
+    if (VTN.overlay) {
+      VTN.overlay.requestOpen('askCard', function () { showQuestionCard(question); });
+      return;
+    }
+    showQuestionCard(question);
   }
 
   function answerQuestion() {
@@ -16571,7 +18044,7 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       lng: question.lng
     };
     saveContext(activeContext);
-    if (card) card.classList.remove('is-open');
+    closeCard();
     VTN.router.go('recording', {});
     setTimeout(applyContextToRecorder, 120);
   }
@@ -16718,6 +18191,9 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
     init: init,
     open: openSheet,
     close: closeSheet,
+    openCard: openQuestion,
+    closeCard: closeCard,
+    isCardOpen: function () { return !!card && card.classList.contains('is-open'); },
     list: loadQuestions,
     syncPins: syncQuestionPins,
     answer: answerQuestion,
@@ -17693,6 +19169,9 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
       if (el) el.addEventListener('click', fn);
     };
     bind('meEntryRecordings', function () { VTN.router.go('recording', {}); });
+    bind('meEntryFavorites', function () {
+      if (VTN.engagement) VTN.engagement.openFavorites();
+    });
     bind('meEntryPrivacy', openPrivacy);
     bind('meEntryCorrection', openCorrectionPicker);
     bind('meEntryExport', openExport);
@@ -17905,6 +19384,108 @@ window.VTN_WAVEFORMS = {"YL-001":[0.465,0.68,0.536,0.384,0.455,0.63,0.623,0.483,
         hour < 18 ? t('greeting.afternoon') : t('greeting.evening');
     }
   };
+})();
+
+/* ===== src/js/98-overlay-bindings.js ===== */
+/* =============================================================================
+ * 98-overlay-bindings — 把所有彈層接入單例管理器
+ * -----------------------------------------------------------------------------
+ * 以「包裝對外 open() + 註冊 close()/DOM 選擇器」的方式接入，
+ * 不改动各模組內部的 ESC / 遮罩點擊邏輯，降低回歸風險。
+ * ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var VTN = window.VTN;
+  var O = VTN.overlay;
+  if (!O) return;
+
+  function wrapOpen(obj, key, id) {
+    if (!obj || typeof obj[key] !== 'function') return;
+    var raw = obj[key];
+    obj[key] = function () {
+      var self = this;
+      var args = arguments;
+      return O.requestOpen(id, function () { return raw.apply(self, args); });
+    };
+  }
+
+  /* 故事詳情抽屜（close 動畫 430ms） */
+  O.register('storyDetail', {
+    selector: '#storySheet.is-open',
+    close: function () { VTN.sheet.close('overlay-switch'); },
+    animMs: 430
+  });
+  wrapOpen(VTN.sheet, 'open', 'storyDetail');
+
+  /* 多媒體全屏 */
+  O.register('media', {
+    selector: '#mediaOverlay:not([hidden])',
+    close: function () { VTN.media.close(); },
+    animMs: 0
+  });
+  wrapOpen(VTN.media, 'open', 'media');
+
+  /* 首次引導 */
+  O.register('onboarding', {
+    selector: '#vtnOnboard:not([hidden])',
+    close: function () { VTN.onboard.close(); },
+    animMs: 0
+  });
+  wrapOpen(VTN.onboard, 'open', 'onboarding');
+
+  /* 錄音抽屜 */
+  O.register('recorder', {
+    selector: '.vtn-rec-overlay.is-open',
+    close: function () { VTN.recorder.close(); },
+    animMs: 260
+  });
+  wrapOpen(VTN.recorder, 'open', 'recorder');
+
+  /* AI 問答面板 */
+  O.register('assistant', {
+    selector: '.vtn-ai-root.is-open',
+    close: function () { VTN.assistant.close(); },
+    animMs: 280
+  });
+  wrapOpen(VTN.assistant, 'open', 'assistant');
+
+  /* 發起提問抽屜 */
+  O.register('askQuestion', {
+    selector: '#askLayer.is-open',
+    close: function () { VTN.askStory.close(); },
+    animMs: 320
+  });
+  wrapOpen(VTN.askStory, 'open', 'askQuestion');
+  /* 提問詳情卡已在 openQuestion() 內部呼叫 requestOpen('askCard')，此處只註冊 */
+
+  O.register('askCard', {
+    selector: '#askQuestionCard.is-open',
+    close: function () { VTN.askStory.closeCard(); },
+    animMs: 260
+  });
+
+  /* 通用 dialog：必須同步回傳 controller，故用 requestOpenSync + delayShow */
+  O.register('dialog', {
+    selector: '.vtn-modal-mask.is-open',
+    close: function () { VTN.ui.closeAll(); },
+    animMs: 220
+  });
+  var rawDialog = VTN.ui.dialog;
+  VTN.ui.dialog = function (opts) {
+    var otherOpen = O.openIds().some(function (id) { return id !== 'dialog'; });
+    var options = otherOpen ? Object.assign({}, opts || {}, { delayShow: 300 }) : opts;
+    return O.requestOpenSync('dialog', function () {
+      return rawDialog.call(VTN.ui, options);
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', O.init);
+  } else {
+    O.init();
+  }
 })();
 
 /* ===== src/js/99-init.js ===== */
