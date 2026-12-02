@@ -5411,7 +5411,7 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
   border-radius: 999px;
   background: rgba(28, 45, 36, 0.06);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -5537,8 +5537,8 @@ body:has(.ask-layer.is-open) { overflow: hidden; }
 
 /* 地圖工具列沿用 34px 緊湊尺寸（app-ext.css）；若套用全域 44px 最小值，
    問號按鈕會被拉成 44×34 的長方形，並擠窄標題欄令「圖」字落單。 */
-button:not(.atlas-btn),
-[role="button"]:not(.atlas-btn),
+button:not(.atlas-btn):not(.story-sheet__close),
+[role="button"]:not(.atlas-btn):not(.story-sheet__close),
 .vtn-btn,
 .chip,
 .me-item,
@@ -5547,12 +5547,15 @@ button:not(.atlas-btn),
   min-height: 44px;
 }
 
+/* 故事抽屜關閉鈕在 320px 下被放大到 44px 會壓住捲動內容，保留原有 38px 熱區。 */
+.story-sheet__close { min-width: 0; min-height: 0; }
+
 /* ---------------- 詳情頁：播放器 + 操作區 ---------------- */
 
 .story-detail__footer {
   position: sticky;
   bottom: 0;
-  z-index: 12;
+  z-index: 2;
   margin: 18px -18px 0;
   padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
   background: rgba(253, 251, 244, 0.98);
@@ -5859,7 +5862,7 @@ button:not(.atlas-btn),
 .favorite-card__teller {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 
