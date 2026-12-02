@@ -39,6 +39,7 @@ CSS_ORDER = [
     "story-map.css",
     "ask-story.css",
     "45-engagement.css",
+    "99-visual-refinement.css",
 ]
 JS_FIRST = ["generated/stories.gen.js"]
 

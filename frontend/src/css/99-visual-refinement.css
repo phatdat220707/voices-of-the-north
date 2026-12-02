@@ -1,0 +1,214 @@
+/* ==========================================================================
+   99-visual-refinement — 村落故事館質感視覺層
+   --------------------------------------------------------------------------
+   只調整視覺：字體、紙感、留白、層次、按鈕回饋。
+   不改任何 DOM、資料綁定或商業邏輯；以 CSS 變數保留深色／高對比模式。
+   ========================================================================== */
+
+:root {
+  /* 紙張白與墨綠灰調陰影 */
+  --paper:        #FCFBF9;
+  --paper-shadow: 0 8px 24px rgba(30, 50, 40, 0.06);
+  --paper-edge:   rgba(255, 255, 255, 0.8);
+  --label-ink:    rgba(0, 0, 0, 0.6);
+
+  --radius-card:  16px;
+  --radius-btn:   12px;
+
+  /* 既有卡片令牌統一到新紙感 */
+  --cream:        var(--paper);
+  --shadow-card:  var(--paper-shadow), 0 1px 2px rgba(30, 50, 40, 0.04);
+}
+
+/* 深色主題：沿用同一套質感，但改用暗色紙面與淺色標籤 */
+html[data-theme="dark"] {
+  --paper-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --paper-edge:   rgba(255, 255, 255, 0.08);
+  --label-ink:    rgba(230, 240, 230, 0.62);
+}
+
+/* ---------- 1. 字體排版 ---------- */
+
+/* 內文統一 Noto Sans TC（HTML 已預載 Serif 700/900 + Sans 400/500/700） */
+body,
+.vtn-view,
+.vtn-btn,
+input,
+textarea,
+select {
+  font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
+}
+
+/* 標題：宋體、字重 700、緊字距，建立文化敘事感 */
+.hero__title,
+.hero__title--xl,
+.sheet-hero__title,
+.atlas__title,
+.me-item__title,
+.vtn-modal__title,
+.ask-card__title,
+.ask-sheet__title,
+.settings-group__title,
+.about-section__title,
+.story-item__title {
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* 次要文字：更小、更淡、字距拉開；不低於既有 14px 硬底線 */
+.stat__label,
+.account-card__id,
+.me-item__sub,
+.me-section-title,
+.bottom-nav__item,
+.tag,
+.vtn-demo-tag,
+.confidence-badge,
+.favorite-card__teller,
+.ask-card__badge,
+.share-sheet__guide-body {
+  font-size: var(--fs-min);
+  letter-spacing: 0.05em;
+  color: var(--label-ink);
+}
+
+/* ---------- 2. 卡片材質與陰影 ---------- */
+
+.me-item,
+.account-card,
+.stat,
+.story-item,
+.settings-group,
+.about-section,
+.vtn-rec-card,
+.favorite-card,
+.me-note {
+  border: 1px solid var(--paper-edge);
+  background: var(--cream);
+  box-shadow: var(--paper-shadow);
+  border-radius: var(--radius-card);
+}
+
+/* 卡片內部的呼吸感 */
+.me-item,
+.account-card { padding: 20px 24px; }
+
+/* ---------- 3. 統計卡：數字在上，標籤在下 ---------- */
+
+.stat-row { gap: 12px; }
+.stat { padding: 20px 12px; }
+.stat__num {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--forest);
+}
+.stat__label {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+/* ---------- 4. 背景與層級：柔和過渡 + 毛玻璃導航 ---------- */
+
+/* 山水與內容交界以漸層收尾，消除橫切線（HTML 已有 .hero__fade--bottom） */
+.hero__fade--bottom {
+  background: linear-gradient(to bottom,
+    rgba(246, 241, 230, 0) 0%,
+    rgba(246, 241, 230, 0.55) 42%,
+    var(--ivory) 78%,
+    var(--ivory) 100%);
+}
+html[data-theme="dark"] .hero__fade--bottom {
+  background: linear-gradient(to bottom,
+    rgba(19, 30, 24, 0) 0%,
+    rgba(19, 30, 24, 0.55) 42%,
+    #131E18 78%,
+    #131E18 100%);
+}
+
+.topbar,
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+}
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .bottom-nav {
+  background: rgba(24, 38, 30, 0.7);
+}
+.topbar { border-bottom: 1px solid var(--paper-edge); }
+.bottom-nav { border-top: 1px solid var(--paper-edge); }
+
+/* ---------- 5. 按鈕：統一圓角與微交互 ---------- */
+
+.vtn-btn,
+.atlas-btn,
+.ask-card__answer,
+.story-actions__btn,
+.favorite-card__remove {
+  border-radius: var(--radius-btn);
+  transition: transform 160ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+.vtn-btn:hover,
+.ask-card__answer:hover,
+.story-actions__btn:hover { transform: scale(0.98); }
+.vtn-btn:active,
+.ask-card__answer:active,
+.story-actions__btn:active { transform: scale(0.98); }
+
+.me-item:hover { transform: translateY(-2px) scale(0.995); }
+.me-item:active { transform: scale(0.98); }
+
+/* 登出／登入：幽靈按鈕，只留 1.5px 主色邊框與主色文字 */
+#accountAction {
+  background: transparent;
+  border: 1.5px solid var(--forest);
+  color: var(--forest);
+  border-radius: var(--radius-btn);
+}
+#accountAction:hover {
+  background: rgba(44, 87, 66, 0.06);
+  transform: scale(0.98);
+}
+
+/* ---------- 6. 390×844 窄屏收斂 ---------- */
+
+@media (max-width: 400px) {
+  .me-item,
+  .account-card { padding: 18px 20px; }
+  .stat { padding: 18px 8px; }
+  .stat__num { font-size: 1.6rem; }
+}
+
+/* ---------- 7. 首頁：消除頂欄白邊與副標題下方的斷層 ---------- */
+
+/* 頂欄不再鋪白色，亦移除底線與陰影，避免與山水之間出現橫切白帶。 */
+.topbar {
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="dark"] .topbar { background: transparent; }
+
+/* 山水上緣用遮罩淡入，接到外殼米白底，不出現生硬橫線 */
+body[data-view="home"] .hero__art {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 24%);
+}
+
+/* .hero 原本 min-height:224px 在副標題下方留了約 49px 空白，改為內容自適應 */
+body[data-view="home"] .hero {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* 副標題到錄音卡的垂直間距嚴格控制在 24px */
+body[data-view="home"] .cta-card {
+  margin-top: 24px;
+}
