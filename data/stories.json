@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "staging-sample-2026-12-03",
+  "consentPolicyVersion": "2026-11-07.v1",
+  "storyMetaNote": "Fictional staging sample. Audio contains generated tones only.",
+  "outOfScopeMessage": {
+    "zh-HK": "測試資料未有相關內容。",
+    "zh-CN": "测试资料没有相关内容。",
+    "en": "The staging sample does not cover this question."
+  },
+  "suggestedQuestions": [],
+  "stories": [
+    {
+      "id": "staging-sample-market",
+      "title": "虛構市集（測試）",
+      "titleEn": "Fictional market (staging sample)",
+      "villageKey": "staging-sample",
+      "topicKeys": ["market"],
+      "eraKey": "2000s",
+      "storyType": "market",
+      "mood": "reflective",
+      "year": 2026,
+      "languageKey": "en",
+      "teller": "Fictional narrator",
+      "rolePlayed": true,
+      "authorized": true,
+      "consentRef": "synthetic-staging-fixture",
+      "scope": "public",
+      "publishedAt": "2026-12-03",
+      "location": {"lat": 22.45, "lng": 114.10, "radiusM": 500},
+      "audio": "assets/staging-sample.wav",
+      "durationSec": 2,
+      "durationSource": "measured",
+      "cover": "assets/story-cover-village.png",
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "This fictional market story is a staging fixture. The audio is a test tone.",
+          "keywords": ["market", "staging", "fictional"]
+        }
+      ]
+    }
+  ]
+}

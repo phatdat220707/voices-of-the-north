@@ -1,0 +1,89 @@
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+
+*credentials*.json
+*service_account*.json
+gcp-key.json
+client_secret*.json
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+recorded_speech.*
+live_recording.*
+temp_*.wav
+temp_*.webm
+temp_*.mp3
+
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+*.log
+
+# Local AI assistant notes (kept local, never published)
+.workbuddy-ai/
+
+# Build artifacts
+frontend.zip
+*.zip
+
+# Archived React/Next.js code (kept for reference, not deployed)
+# frontend/_archived/ — intentionally tracked in git for team reference
+
+# Large media files — should use cloud storage or Git LFS
+# (already tracked: Demo Story.wav, Demo Story.m4a, interview-story.mp4, WhatsApp Video*.mp4/wav)
+# Moving forward, do not commit new large media files
+
+# SQLite database (runtime data, not source code)
+records.db
+lab.db
+*.sqlite
+*.sqlite3
+
+# Uploaded recordings (runtime data)
+records/
+
+# Node.js (if ever needed later)
+node_modules/
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Test evidence — screenshots/webm are large; keep only README in git
+evidence/
+!evidence/README.md
