@@ -62,6 +62,53 @@
    * 2. 登入
    * ======================================================================= */
   function openLogin() {
+    VTN.api.auth.oidcStatus().then(function (status) {
+      if (!status || status.enabled !== true) return openLegacyLogin();
+      if (status.loginUrl !== '/api/auth/oidc/login') {
+        VTN.ui.toast(t('auth.googleError'), 'error');
+        return;
+      }
+      window.location.assign(status.loginUrl);
+    }).catch(function () {
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+      if (local || window.location.protocol === 'file:') return openLegacyLogin();
+      VTN.ui.toast(t('auth.googleError'), 'error');
+    });
+  }
+
+  function refreshOIDC() {
+    return VTN.api.auth.oidcStatus().then(function (status) {
+      if (!status || status.enabled !== true) return;
+      var previous = VTN.store.session();
+      var session = status.session;
+      if (!session) {
+        if (previous) VTN.store.clearSession();
+        renderMe();
+        return;
+      }
+      if (previous && previous.ownerId === session.ownerId && previous.expiresAt === session.expiresAt
+          && previous.email === session.email && previous.role === session.role) return;
+      VTN.store.setSession(session);
+      if (!previous) VTN.store.records.migrate(session.ownerId);
+      renderMe();
+      if (VTN.recordings) VTN.recordings.renderAll();
+    }).catch(function () { /* The signed cookie remains the authority. */ });
+  }
+
+  function showOIDCError() {
+    var hash = window.location.hash;
+    var index = hash.indexOf('?');
+    if (index < 0) return;
+    var params = new URLSearchParams(hash.slice(index + 1));
+    var code = params.get('oidc_error');
+    if (!code) return;
+    params.delete('oidc_error');
+    var query = params.toString();
+    window.history.replaceState(null, '', hash.slice(0, index) + (query ? '?' + query : ''));
+    VTN.ui.toast(t(code === 'OIDC_NOT_INVITED' ? 'auth.googleNotInvited' : 'auth.googleError'), 'error');
+  }
+
+  function openLegacyLogin() {
     var mode = 'email';
     var offlineCode = '';
     var codeSent = false;
@@ -372,11 +419,20 @@
       danger: true
     }).then(function (ok) {
       if (!ok) return;
-      VTN.store.audit.log('auth.logout', { email: session.email });
-      VTN.store.clearSession();
-      renderMe();
-      if (VTN.recordings) VTN.recordings.renderAll();
-      VTN.ui.toast(t('auth.logoutDone'), 'success');
+      function finish() {
+        VTN.store.audit.log('auth.logout', { email: session.email });
+        VTN.store.clearSession();
+        renderMe();
+        if (VTN.recordings) VTN.recordings.renderAll();
+        VTN.ui.toast(t('auth.logoutDone'), 'success');
+      }
+      if (session.oidc) {
+        VTN.api.auth.oidcLogout().then(finish).catch(function () {
+          VTN.ui.toast(t('auth.googleError'), 'error');
+        });
+      } else {
+        finish();
+      }
     });
   }
 
@@ -969,6 +1025,7 @@
    * ======================================================================= */
   function init() {
     renderMe();
+    showOIDCError();
 
     var action = document.getElementById('accountAction');
     if (action) {
@@ -998,6 +1055,7 @@
   VTN.account = {
     init: init,
     render: renderMe,
+    refreshOIDC: refreshOIDC,
     openLogin: openLogin,
     openPrivacy: openPrivacy,
     openCorrection: openCorrection,

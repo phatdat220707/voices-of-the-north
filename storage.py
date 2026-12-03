@@ -34,6 +34,7 @@ DATABASE_URL = (
     or ""
 ).strip()
 DATABASE_REQUIRED = os.environ.get("VTN_DATABASE_REQUIRED", "0") == "1"
+POSTGRES_BOOTSTRAP = os.environ.get("VTN_POSTGRES_BOOTSTRAP", "1") == "1"
 SQLITE_PATH = Path(os.environ.get("VTN_DB_PATH", "records.db"))
 _HAS_SUPABASE_URL = "supabase.co" in DATABASE_URL.lower() or "supabase.com" in DATABASE_URL.lower()
 if DATABASE_URL:
@@ -80,6 +81,16 @@ def schema_for(sqlite_schema: str) -> str:
 
 def is_postgres() -> bool:
     return bool(DATABASE_URL)
+
+
+def postgres_schema_is_managed() -> bool:
+    return is_postgres() and not POSTGRES_BOOTSTRAP
+
+
+def check_postgres_schema(conn: Connection, tables: tuple[str, ...]) -> None:
+    """Verify query access to the tables that must already be migrated."""
+    for table in tables:
+        conn.execute(f"SELECT 1 FROM {table} LIMIT 0")
 
 
 def backend_name() -> str:

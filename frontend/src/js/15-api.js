@@ -232,6 +232,14 @@
   }
 
   /* ---------------- 帳戶 ---------------- */
+  function oidcStatus() {
+    return request('/api/auth/oidc/status');
+  }
+
+  function oidcLogout() {
+    return request('/api/auth/oidc/logout', { method: 'POST' });
+  }
+
   function requestLoginCode(email) {
     return request('/api/auth/request-code', { method: 'POST', body: { email: email } });
   }
@@ -316,7 +324,12 @@
       list: listContributions,
       review: reviewContribution
     },
-    auth: { requestCode: requestLoginCode, verify: verifyLogin },
+    auth: {
+      requestCode: requestLoginCode,
+      verify: verifyLogin,
+      oidcStatus: oidcStatus,
+      oidcLogout: oidcLogout
+    },
     stories: fetchStories,
     ask: ask,
     corrections: { submit: submitCorrection, review: reviewCorrection },

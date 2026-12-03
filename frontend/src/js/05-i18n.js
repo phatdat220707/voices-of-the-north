@@ -386,6 +386,8 @@
       'role.admin': '管理員',
 
       'auth.title': '登入',
+      'auth.googleError': '未能完成 Google 登入操作，請稍後再試。',
+      'auth.googleNotInvited': '這個 Google 帳戶未獲邀請。',
       'auth.modeAria': '登入方式',
       'auth.emailTab': '電郵驗證碼',
       'auth.schoolTab': '學校帳號',
@@ -1128,6 +1130,8 @@
       'role.admin': '管理员',
 
       'auth.title': '登录',
+      'auth.googleError': '未能完成 Google 登录操作，请稍后再试。',
+      'auth.googleNotInvited': '这个 Google 帐户未获邀请。',
       'auth.modeAria': '登录方式',
       'auth.emailTab': '邮箱验证码',
       'auth.schoolTab': '学校账号',
@@ -1870,6 +1874,8 @@
       'role.admin': 'Administrator',
 
       'auth.title': 'Sign in',
+      'auth.googleError': 'The Google sign-in request failed. Please try again.',
+      'auth.googleNotInvited': 'This Google account has not been invited.',
       'auth.modeAria': 'Sign-in method',
       'auth.emailTab': 'Email code',
       'auth.schoolTab': 'School account',

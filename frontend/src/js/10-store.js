@@ -101,6 +101,7 @@
     var s = readObject(K.session, null);
     if (!s || typeof s !== 'object') return null;
     if (!s.email || VTN.ROLES.indexOf(s.role) === -1) return null;
+    if (s.oidc && (!s.ownerId || Date.now() >= Number(s.expiresAt || 0) * 1000)) return null;
     return s;
   }
 
@@ -118,7 +119,7 @@
 
   function ownerId() {
     var session = getSession();
-    return session ? String(session.email).toLowerCase() : 'local';
+    return session ? String(session.ownerId || session.email).toLowerCase() : 'local';
   }
 
   function role() {

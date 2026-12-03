@@ -44,17 +44,22 @@ from fastapi.staticfiles import StaticFiles
 from google.cloud import speech_v1p1beta1 as speech
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from lab_api import router as lab_router
+from lab_api import lab_storage_ready, lab_storage_reason, router as lab_router
 from map_api import router as map_router
 from storage import (
     Connection,
+    DATABASE_REQUIRED,
     backend_name,
+    check_postgres_schema,
     connect as db_connect,
     is_postgres,
+    postgres_schema_is_managed,
     safe_error,
     schema_for,
 )
 from story_corpus import all_stories, is_visible, load_data, retrieve_answer, visible_stories
+
+import auth_oidc
 
 APP_VERSION = "2026.11.05"
 DATA_DIR = Path(os.environ.get("VTN_DATA_DIR", "data"))
@@ -68,6 +73,24 @@ ADMIN_EMAILS = {
 }
 SECRET = os.environ.get("VTN_SECRET") or secrets.token_hex(24)
 RECORDS_TOKEN = os.environ.get("VTN_RECORDS_TOKEN", "")
+
+# ---------------------------------------------------------------------------
+# Direct Google OIDC + invite allowlist (server-side).  Keep this configuration
+# independent of the demo login so staging can fail closed when it is unsafe.
+# ---------------------------------------------------------------------------
+OIDC = auth_oidc.load_settings()
+OIDC_ENV = os.environ.get("VTN_ENV", "local").strip().lower()
+auth_oidc.require_config(
+    OIDC,
+    OIDC_ENV,
+    demo_auth=DEMO_AUTH,
+    demo_allow_admin=DEMO_ALLOW_ADMIN,
+    database_required=os.environ.get("VTN_DATABASE_REQUIRED", "0") == "1",
+    database_url=os.environ.get("DATABASE_URL", ""),
+    records_dir=os.environ.get("VTN_RECORDS_DIR", ""),
+    allowed_origins=os.environ.get("VTN_ALLOWED_ORIGINS", ""),
+    records_token=RECORDS_TOKEN,
+)
 
 MAX_AUDIO_BYTES = int(os.environ.get("VTN_MAX_AUDIO_BYTES", str(10 * 1024 * 1024)))
 MAX_RECORD_JSON = 512 * 1024
@@ -89,12 +112,30 @@ ALLOWED_ORIGINS = [
 
 app = FastAPI(title="Voices of the North API", version=APP_VERSION)
 
+
+@app.middleware("http")
+async def invited_staging_writes(request: Request, call_next):
+    path = request.url.path
+    if (
+        OIDC.enabled
+        and request.method not in ("GET", "HEAD", "OPTIONS")
+        and path.startswith("/api/")
+        and not path.startswith("/api/auth/")
+        and path not in ("/api/ask-village", "/api/map/geocode")
+    ):
+        if not _oidc_session(request):
+            return JSONResponse({"detail": "SIGN_IN_REQUIRED"}, status_code=403)
+        if request.headers.get("origin") not in ALLOWED_ORIGINS:
+            return JSONResponse({"detail": "ORIGIN_NOT_ALLOWED"}, status_code=403)
+    return await call_next(request)
+
 # ---------------------------------------------------------------------------
 # 限流（先加者為內層，故先加限流、後加 CORS，讓 429 亦帶 CORS 標頭）
 # ---------------------------------------------------------------------------
 RATE_LIMITS = [
     (re.compile(r"^/api/process$"), 10),
     (re.compile(r"^/api/auth/request-code$"), 5),
+    (re.compile(r"^/api/auth/oidc/"), 30),
     (re.compile(r"^/api/ask-village$"), 30),
     (re.compile(r"^/api/map/geocode$"), 10),
     (re.compile(r"^/api/"), 90),
@@ -316,6 +357,9 @@ def _init_storage():
     RECORDS_DIR.mkdir(parents=True, exist_ok=True)
     conn = _connect()
     try:
+        if postgres_schema_is_managed():
+            check_postgres_schema(conn, RLS_TABLES)
+            return
         conn.executescript(schema_for(SCHEMA))
         if is_postgres():
             conn.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS owner TEXT DEFAULT ''")
@@ -406,14 +450,31 @@ def verify_token(token: str) -> dict | None:
     return payload
 
 
+def _oidc_session(request: Request) -> tuple[auth_oidc.Identity, int] | None:
+    cookie = request.cookies.get(OIDC.session_cookie)
+    return auth_oidc.read_session(OIDC, cookie) if cookie else None
+
+
+def _require_oidc_origin(request: Request) -> None:
+    if request.headers.get("origin") not in ALLOWED_ORIGINS:
+        raise HTTPException(status_code=403, detail="ORIGIN_NOT_ALLOWED")
+
+
 def viewer(request: Request) -> dict:
-    auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
-        payload = verify_token(auth[7:].strip())
-        if payload:
-            return {"email": str(payload.get("email") or "").lower(),
-                    "role": payload.get("role") or "member",
-                    "name": payload.get("name") or ""}
+    if OIDC.enabled:
+        session = _oidc_session(request)
+        if session:
+            identity, _ = session
+            # The existing viewer key identifies the owner throughout the API.
+            return {"email": identity.owner_id, "role": identity.role, "name": identity.name}
+    else:
+        auth = request.headers.get("authorization", "")
+        if auth.lower().startswith("bearer "):
+            payload = verify_token(auth[7:].strip())
+            if payload:
+                return {"email": str(payload.get("email") or "").lower(),
+                        "role": payload.get("role") or "member",
+                        "name": payload.get("name") or ""}
     user = request.headers.get("x-vtn-user", "")
     if not re.match(r"^visitor-[a-z0-9]{4,32}$", user):
         user = ""
@@ -973,8 +1034,8 @@ async def get_record_audio(rid: str, request: Request):
         raise HTTPException(status_code=400, detail="無效的錄音 ID")
     if not storage_ready:
         raise HTTPException(status_code=503, detail="STORAGE_UNAVAILABLE")
-    # <audio> 無法帶 Authorization，允許以 ?token= 簽名播放自己範圍內的音訊
-    token_q = request.query_params.get("token")
+    # Invited staging authenticates media with the same host-only cookie as the API.
+    token_q = None if OIDC.enabled else request.query_params.get("token")
     payload = verify_token(token_q) if token_q else None
     who = ({"email": str(payload.get("email") or "").lower(),
             "role": payload.get("role") or "member",
@@ -1385,6 +1446,8 @@ async def ask_village(request: Request, response: Response):
 # ---------------------------------------------------------------------------
 @app.post("/api/auth/request-code")
 async def request_code(request: Request):
+    if OIDC.enabled:
+        raise HTTPException(status_code=404, detail="LEGACY_LOGIN_DISABLED")
     try:
         body = await request.json()
     except Exception:
@@ -1422,6 +1485,8 @@ async def request_code(request: Request):
 
 @app.post("/api/auth/verify")
 async def verify_login(request: Request):
+    if OIDC.enabled:
+        raise HTTPException(status_code=404, detail="LEGACY_LOGIN_DISABLED")
     try:
         body = await request.json()
     except Exception:
@@ -1500,6 +1565,102 @@ async def verify_login(request: Request):
         "school": school,
         "demo": demo_path or DEMO_AUTH,
     }
+
+
+# ---------------------------------------------------------------------------
+# 直接 Google OIDC（伺服器端驗證）＋邀請白名單
+# ---------------------------------------------------------------------------
+@app.get("/api/auth/oidc/status")
+async def oidc_status(request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    result = auth_oidc.status(OIDC)
+    session = _oidc_session(request) if OIDC.enabled else None
+    if session:
+        identity, expires_at = session
+        result["session"] = {
+            "email": identity.email,
+            "name": identity.name,
+            "ownerId": identity.owner_id,
+            "role": identity.role,
+            "expiresAt": expires_at,
+            "oidc": True,
+        }
+    else:
+        result["session"] = None
+    return result
+
+
+@app.get("/api/auth/oidc/login")
+async def oidc_login(next: str = auth_oidc.DEFAULT_NEXT):
+    if not OIDC.enabled:
+        raise HTTPException(status_code=404, detail="OIDC_DISABLED")
+    try:
+        url, cookie, max_age = auth_oidc.begin_login(OIDC, next)
+    except auth_oidc.OIDCError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.code) from None
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(
+        auth_oidc.STATE_COOKIE,
+        cookie,
+        max_age=max_age,
+        httponly=True,
+        samesite="lax",
+        secure=OIDC.secure_cookie,
+        path="/api/auth/oidc",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/api/auth/oidc/callback")
+async def oidc_callback(
+    request: Request,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+):
+    if not OIDC.enabled:
+        raise HTTPException(status_code=404, detail="OIDC_DISABLED")
+    cookie = request.cookies.get(auth_oidc.STATE_COOKIE, "")
+    fallback_next = auth_oidc.cookie_next(OIDC, cookie)
+    try:
+        identity, next_path = auth_oidc.complete_login(
+            OIDC,
+            code=code,
+            state=state,
+            cookie_value=cookie,
+            provider_error=error,
+        )
+    except auth_oidc.OIDCError as exc:
+        response = RedirectResponse(
+            auth_oidc.error_target(fallback_next, exc.code), status_code=302
+        )
+        response.delete_cookie(auth_oidc.STATE_COOKIE, path="/api/auth/oidc")
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    response = RedirectResponse(next_path, status_code=302)
+    response.delete_cookie(auth_oidc.STATE_COOKIE, path="/api/auth/oidc")
+    response.set_cookie(
+        OIDC.session_cookie,
+        auth_oidc.make_session(OIDC, identity),
+        max_age=OIDC.session_ttl,
+        httponly=True,
+        samesite="strict",
+        secure=OIDC.secure_cookie,
+        path="/",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.post("/api/auth/oidc/logout", status_code=204)
+async def oidc_logout(request: Request):
+    if not OIDC.enabled:
+        raise HTTPException(status_code=404, detail="OIDC_DISABLED")
+    _require_oidc_origin(request)
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response.delete_cookie(OIDC.session_cookie, path="/", secure=OIDC.secure_cookie, httponly=True, samesite="strict")
+    return response
 
 
 # ---------------------------------------------------------------------------
@@ -1661,7 +1822,8 @@ async def withdraw_story(story_id: str, request: Request):
                 if who["role"] != "admin":
                     raise HTTPException(status_code=403, detail="只有審核者可以撤回示範故事")
                 story_id = str(static_story["id"])
-            else:
+            _lock_record(conn, story_id)
+            if not static_story:
                 record_row = conn.execute(
                     "SELECT data_json, has_audio, owner, scope FROM records WHERE id=?",
                     (story_id,),
@@ -1670,7 +1832,6 @@ async def withdraw_story(story_id: str, request: Request):
                     raise HTTPException(status_code=404, detail="找不到故事")
                 if not _can_manage_record(record_row[2], who):
                     raise HTTPException(status_code=403, detail="只可撤回自己的故事")
-            _lock_record(conn, story_id)
             existing_withdrawal = conn.execute(
                 "SELECT withdrawn_at FROM withdrawals WHERE story_id=?",
                 (story_id,),
@@ -1773,8 +1934,9 @@ async def health_check():
         ai_status = "degraded"
     else:
         ai_status = "offline"
-    return {
-        "status": "ok",
+    ready = not DATABASE_REQUIRED or (storage_ready and lab_storage_ready)
+    health = {
+        "status": "ok" if ready else "unavailable",
         "version": APP_VERSION,
         "ai_status": ai_status,
         "stt_ready": stt_ready,
@@ -1783,6 +1945,8 @@ async def health_check():
         "llm_ready": llm_ready,
         "storage_ready": storage_ready,
         "storage_reason": storage_reason,
+        "lab_storage_ready": lab_storage_ready,
+        "lab_storage_reason": lab_storage_reason,
         "storage_mode": STORAGE_MODE,
         "database_backend": backend_name(),
         "records_count": _records_count(),
@@ -1790,6 +1954,9 @@ async def health_check():
         "story_count": story_count,
         "allowed_origins": len(ALLOWED_ORIGINS),
     }
+    if not ready:
+        return JSONResponse(health, status_code=503)
+    return health
 
 
 # ---------------------------------------------------------------------------

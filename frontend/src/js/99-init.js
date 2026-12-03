@@ -11,7 +11,7 @@
   var pullingRemote = false;
 
   function syncPendingRecords() {
-    var pending = VTN.store.records.all().filter(function (rec) {
+    var pending = VTN.store.records.list().filter(function (rec) {
       return rec.sync === 'failed' && rec.status === 'done';
     }).slice(0, 2);
     pending.forEach(function (rec) {
@@ -49,7 +49,8 @@
   }
 
   function checkHealth(force) {
-    return VTN.api.health(force).then(function (data) {
+    return Promise.all([VTN.account.refreshOIDC(), VTN.api.health(force)]).then(function (results) {
+      var data = results[1];
       VTN.ui.renderStatus();
       if (VTN.assistant) VTN.assistant.refresh();
       if (data && data.storage_ready) {
