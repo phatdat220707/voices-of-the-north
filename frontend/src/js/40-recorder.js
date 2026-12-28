@@ -156,9 +156,11 @@
     listenBtn.innerHTML = '<i class="fa-solid fa-headphones" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.listenDemo')) + '</span>';
     listenBtn.addEventListener('click', function () {
+      var story = pickPlayableDemoStory();
+      if (!story) { VTN.ui.toast(t('rec.demoMissing'), 'error'); return; }
       close();
-      VTN.router.go('stories', { story: 'YL-001' });
-      setTimeout(function () { VTN.audio.playStory('YL-001', 0); }, 260);
+      VTN.router.go('stories', { story: story.id });
+      setTimeout(function () { VTN.audio.playStory(story.id, 0); }, 260);
     });
     steps.prep.appendChild(listenBtn);
 
@@ -245,6 +247,28 @@
       U.escapeHtml(t('rec.upload')) + '</span>';
     state.uploadBtn.addEventListener('click', uploadCurrent);
     steps.review.appendChild(state.uploadBtn);
+
+    state.savePrivateBtn = U.node('button', {
+      class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', hidden: 'hidden',
+      text: t('rec.savePrivateNoStt')
+    });
+    state.savePrivateBtn.addEventListener('click', function () {
+      var rec = VTN.store.records.get(state.recordId);
+      if (!rec) {
+        VTN.ui.toast(t('rec.draftMissing'), 'error');
+        showStep('prep');
+        return;
+      }
+      state.savePrivateBtn.disabled = true;
+      state.savePrivateBtn.textContent = t('rec.savingPrivate');
+      savePrivateWithoutTranscript(rec, { blob: state.blob, onDone: renderSuccess })
+        .catch(function () { /* 失敗保留草稿，toast 已顯示 */ })
+        .then(function () {
+          state.savePrivateBtn.disabled = false;
+          state.savePrivateBtn.textContent = t('rec.savePrivateNoStt');
+        });
+    });
+    steps.review.appendChild(state.savePrivateBtn);
 
     var rerecord = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.rerecord') });
     rerecord.addEventListener('click', function () {
@@ -384,6 +408,11 @@
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
+  function updatePrivateSaveVisibility() {
+    if (!state.savePrivateBtn) return;
+    state.savePrivateBtn.hidden = !(state.health.checked && !state.health.stt);
+  }
+
   function checkHealth() {
     setPill('checking', '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.checking')) + '</span>');
@@ -395,12 +424,14 @@
         '<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>' + U.escapeHtml(t('rec.online')) + '</span>');
       else setPill('offline',
         '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>' + U.escapeHtml(t('rec.offline')) + '</span>');
+      updatePrivateSaveVisibility();
       VTN.ui.renderStatus();
     }).catch(function () {
       state.health.checked = true;
       state.health.stt = false;
       setPill('offline', '<i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i><span>' +
         U.escapeHtml(t('rec.serverDown')) + '</span>');
+      updatePrivateSaveVisibility();
       VTN.ui.renderStatus();
     });
   }
@@ -570,6 +601,7 @@
         VTN.store.records.patch(recordId, { iconKey: key });
       }));
     }
+    updatePrivateSaveVisibility();
     showStep('review');
   }
 
@@ -741,6 +773,76 @@
     });
   }
 
+  function savePrivateWithoutTranscript(rec, handlers) {
+    var opts = handlers || {};
+    if (!rec || (!rec.audioDataURL && !opts.blob)) {
+      var missingErr = Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
+      VTN.ui.toast(t('err.noAudio'), 'error');
+      if (opts.onFail) opts.onFail(missingErr);
+      return Promise.reject(missingErr);
+    }
+    var audioPromise = rec.audioDataURL ? Promise.resolve(rec.audioDataURL) : blobToDataUrl(opts.blob);
+    return audioPromise.then(function (dataUrl) {
+      if (!dataUrl) {
+        throw Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
+      }
+      // 伺服器確認 200 前絕不修改本機草稿，只對記憶體複本發送請求
+      var candidate = Object.assign({}, rec, {
+        audioDataURL: dataUrl,
+        status: 'done',
+        scope: 'private',
+        requestedScope: 'private',
+        mode: 'offline',
+        rawText: rec.rawText || '',
+        formalText: rec.formalText || '',
+        words: Array.isArray(rec.words) ? rec.words : [],
+        qaList: Array.isArray(rec.qaList) ? rec.qaList : [],
+        confidenceSource: 'unavailable',
+        transcriptPending: true,
+        uploadState: 'done',
+        consentRef: rec.consentRef || CFG.consentPolicyVersion
+      });
+      if (rec.title === t('rec.untitledDraft')) {
+        candidate.title = t('rec.untitled');
+      }
+      delete candidate.errorCode;
+      delete candidate.reviewStatus;
+      return VTN.api.records.sync(candidate).then(function () {
+        var confirmed = VTN.store.records.patch(rec.id, {
+          status: 'done',
+          scope: 'private',
+          requestedScope: 'private',
+          mode: 'offline',
+          rawText: candidate.rawText,
+          formalText: candidate.formalText,
+          words: candidate.words,
+          qaList: candidate.qaList,
+          confidenceSource: 'unavailable',
+          transcriptPending: true,
+          uploadState: 'done',
+          errorCode: null,
+          reviewStatus: null,
+          sync: 'synced',
+          syncError: null,
+          title: candidate.title || rec.title
+        }, { suppressSync: true });
+        U.emit('vtn:store-changed', { type: 'records' });
+        VTN.ui.toast(t('rec.savedPrivateNoStt'), 'success');
+        if (opts.onDone) opts.onDone(confirmed);
+        return confirmed;
+      });
+    }).catch(function (error) {
+      var msgKey = error && error.code === 'NO_AUDIO'
+        ? 'err.noAudio'
+        : (error && (error.status === 401 || error.status === 403)
+          ? 'rec.savePrivateSignIn'
+          : 'rec.savePrivateFailed');
+      VTN.ui.toast(t(msgKey), 'error');
+      if (opts.onFail) opts.onFail(error);
+      throw error;
+    });
+  }
+
   /* =========================================================================
    * 5. 結果畫面
    * ======================================================================= */
@@ -751,11 +853,16 @@
 
   function renderSuccess(rec) {
     resetResult();
-    steps.result.appendChild(headLine('fa-circle-check', t('rec.resultOk'), 'var(--forest)'));
+    var isPrivateNoStt = !!(rec.transcriptPending && !rec.formalText);
+    var headText = isPrivateNoStt ? t('rec.resultSavedPrivate') : t('rec.resultOk');
+    steps.result.appendChild(headLine('fa-circle-check', headText, 'var(--forest)'));
 
     var tags = U.node('div', { class: 'vtn-rec-meta-row' });
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: U.fmtTime(rec.durationSec) }));
-    tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: t('rec.modeOnline') }));
+    tags.appendChild(U.node('span', {
+      class: 'vtn-rec-pill',
+      text: rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline')
+    }));
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: t('scope.label', {
       scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey)
     }) }));
@@ -777,6 +884,8 @@
     if (rec.formalText) {
       steps.result.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       steps.result.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
+    } else if (isPrivateNoStt) {
+      steps.result.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
     if (rec.qaList.length) {
@@ -827,7 +936,7 @@
 
     steps.result.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.assistantNote') }));
     showStep('result');
-    VTN.ui.announce(t('rec.resultOk'));
+    VTN.ui.announce(headText);
   }
 
   function renderPending(rec, code) {
@@ -847,6 +956,23 @@
       U.escapeHtml(t('rec.retry')) + '</span>';
     retry.addEventListener('click', function () { uploadRecord(rec); });
     steps.result.appendChild(retry);
+
+    if (code === 'sttUnavailable') {
+      var savePrivate = U.node('button', {
+        class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.savePrivateNoStt')
+      });
+      savePrivate.addEventListener('click', function () {
+        savePrivate.disabled = true;
+        savePrivate.textContent = t('rec.savingPrivate');
+        savePrivateWithoutTranscript(rec, { blob: state.blob, onDone: renderSuccess })
+          .catch(function () { /* 失敗保留本機待轉寫紀錄 */ })
+          .then(function () {
+            savePrivate.disabled = false;
+            savePrivate.textContent = t('rec.savePrivateNoStt');
+          });
+      });
+      steps.result.appendChild(savePrivate);
+    }
 
     var go = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.goPending') });
     go.addEventListener('click', function () {
@@ -948,8 +1074,19 @@
   /* =========================================================================
    * 6. 示範故事（離線也可跑完整流程）
    * ======================================================================= */
+  function pickPlayableDemoStory() {
+    if (!VTN.stories) return null;
+    var preferred = VTN.stories.get && VTN.stories.get('YL-001');
+    if (preferred && preferred.audio) return preferred;
+    var list = (VTN.stories.visible && VTN.stories.visible()) || (VTN.stories.all && VTN.stories.all()) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].audio) return list[i];
+    }
+    return null;
+  }
+
   function runDemo() {
-    var story = VTN.stories.get('YL-001');
+    var story = pickPlayableDemoStory();
     if (!story) { VTN.ui.toast(t('rec.demoMissing'), 'error'); return; }
     var existing = VTN.store.records.list().filter(function (r) {
       return r.source === 'demo' && r.storyId === story.id;
@@ -960,8 +1097,10 @@
       createdAt: existing ? existing.createdAt : Date.now(),
       source: 'demo',
       storyId: story.id,
+      title: (VTN.stories && VTN.stories.storyTitle) ? VTN.stories.storyTitle(story) : (story.title || ''),
       status: 'done',
-      scope: VTN.store.scopeOf(story),
+      scope: 'private',
+      requestedScope: 'private',
       audioUrl: story.audio,
       durationSec: story.durationSec,
       durationSource: story.durationSource,
@@ -973,7 +1112,7 @@
       confidenceSource: 'unavailable',
       rolePlayed: true,
       sync: 'local',
-      consentRef: story.consentRef
+      consentRef: story.consentRef || CFG.consentPolicyVersion
     };
     var saved = VTN.store.records.save(rec);
     VTN.ui.toast(t('rec.demoDone'), 'success');
@@ -990,6 +1129,8 @@
     open: open,
     close: close,
     uploadRecord: uploadRecord,
+    savePrivateWithoutTranscript: savePrivateWithoutTranscript,
+    pickPlayableDemoStory: pickPlayableDemoStory,
     renderPending: renderPending,
     normalizeWords: normalizeWords,
     runDemo: runDemo

@@ -168,6 +168,12 @@
     return audio;
   }
 
+  function isSttUnavailable(rec) {
+    if (rec && rec.errorCode === 'sttUnavailable') return true;
+    var ai = VTN.api && VTN.api.aiState ? VTN.api.aiState() : null;
+    return !!(ai && ai.data && !ai.data.stt_ready);
+  }
+
   function renderDraftBody(rec, body) {
     body.appendChild(U.node('p', { class: 'vtn-rec-desc', text: t('rec.draftBody') }));
     var audio = audioNode(rec);
@@ -178,9 +184,17 @@
     var upload = U.node('button', { class: 'vtn-rec-card__retry', type: 'button', text: t('rec.upload') });
     upload.addEventListener('click', function () { retryUpload(rec, upload); });
     upload.disabled = !audioSource(rec);
+    actions.appendChild(upload);
+    if (isSttUnavailable(rec)) {
+      var savePrivate = U.node('button', {
+        class: 'vtn-rec-card__remove', type: 'button', text: t('rec.savePrivateNoStt')
+      });
+      savePrivate.disabled = !audioSource(rec);
+      savePrivate.addEventListener('click', function () { savePrivateRecord(rec, savePrivate); });
+      actions.appendChild(savePrivate);
+    }
     var remove = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('rec.deleteDraft') });
     remove.addEventListener('click', function () { removeRecord(rec); });
-    actions.appendChild(upload);
     actions.appendChild(remove);
     body.appendChild(actions);
   }
@@ -200,9 +214,17 @@
     var retry = U.node('button', { class: 'vtn-rec-card__retry', type: 'button', text: t('rec.retry') });
     retry.disabled = !audioSource(rec);
     retry.addEventListener('click', function () { retryUpload(rec, retry); });
+    actions.appendChild(retry);
+    if (isSttUnavailable(rec)) {
+      var savePrivate = U.node('button', {
+        class: 'vtn-rec-card__remove', type: 'button', text: t('rec.savePrivateNoStt')
+      });
+      savePrivate.disabled = !audioSource(rec);
+      savePrivate.addEventListener('click', function () { savePrivateRecord(rec, savePrivate); });
+      actions.appendChild(savePrivate);
+    }
     var remove = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('common.delete') });
     remove.addEventListener('click', function () { removeRecord(rec); });
-    actions.appendChild(retry);
     actions.appendChild(remove);
     body.appendChild(actions);
   }
@@ -343,6 +365,8 @@
     if (rec.formalText) {
       body.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       body.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
+    } else if (rec.transcriptPending && !rec.rawText) {
+      body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
     if (rec.versions && rec.versions.length) {
@@ -450,6 +474,18 @@
   /* =========================================================================
    * 3. 操作
    * ======================================================================= */
+  function savePrivateRecord(rec, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = t('rec.savingPrivate'); }
+    VTN.recorder.savePrivateWithoutTranscript(rec, {
+      onDone: function () {
+        showTab('done');
+        renderAll();
+      }
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.textContent = t('rec.savePrivateNoStt'); }
+    });
+  }
+
   function retryUpload(rec, btn) {
     if (btn) { btn.disabled = true; btn.textContent = t('rec.uploading'); }
     VTN.recorder.uploadRecord(rec, {
