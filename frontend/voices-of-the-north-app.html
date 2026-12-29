@@ -6249,7 +6249,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     staticPorts: STATIC_PORTS.slice(),
     /* 與 data/stories.json 的 consentPolicyVersion 保持一致；
        兩者不一致時 build_frontend.py 會以資料檔為準重新內嵌。 */
-    consentPolicyVersion: 'CONSENT-2026-11-v2',
+    consentPolicyVersion: (window.VTN_STORY_DATA && window.VTN_STORY_DATA.consentPolicyVersion) || 'CONSENT-2026-11-v2',
     consentPolicyDate: '2026-11-05',
     storageLimitChars: 3800000,
     maxAudioBytes: 10 * 1024 * 1024,
@@ -9807,6 +9807,9 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
         .map(function (n) { return Number(n).toFixed(5); }).join(',');
     }
     return request(path, { timeout: 10000 }).then(function (data) {
+      if (data && data.consentPolicyVersion) {
+        VTN.config.consentPolicyVersion = data.consentPolicyVersion;
+      }
       return (data && data.stories) || [];
     });
   }
@@ -15001,11 +15004,11 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       }
       delete candidate.errorCode;
       delete candidate.reviewStatus;
-      return VTN.api.records.sync(candidate).then(function () {
+      return VTN.api.records.sync(candidate).then(function (synced) {
         var confirmed = VTN.store.records.patch(rec.id, {
           status: 'done',
-          scope: 'private',
-          requestedScope: 'private',
+          scope: (synced && synced.scope) || 'private',
+          requestedScope: (synced && synced.requestedScope) || 'private',
           mode: 'offline',
           rawText: candidate.rawText,
           formalText: candidate.formalText,
@@ -15015,7 +15018,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
           transcriptPending: true,
           uploadState: 'done',
           errorCode: null,
-          reviewStatus: null,
           sync: 'synced',
           syncError: null,
           title: candidate.title || rec.title
@@ -15568,7 +15570,15 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     body.appendChild(actions);
   }
 
+  function hasTranscript(rec) {
+    return !!(rec && (String(rec.formalText || '').trim() || String(rec.rawText || '').trim()));
+  }
+
   function openSubmission(rec) {
+    if (!hasTranscript(rec)) {
+      VTN.ui.toast(t('rec.noTranscriptNote'), 'error');
+      return null;
+    }
     var body = U.node('div');
     body.appendChild(U.node('p', {
       class: 'vtn-rec-desc',
@@ -15684,7 +15694,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       text: t('scope.label', { scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey) })
     }));
     if (rec.rolePlayed) tags.appendChild(U.node('span', { class: 'vtn-rec-pill vtn-rec-pill--gold', text: t('story.rolePlayed') }));
-    if (rec.reviewStatus && t('review.status.' + rec.reviewStatus) !== 'review.status.' + rec.reviewStatus) {
+    if (rec.reviewStatus && !(rec.reviewStatus === 'ready' && !hasTranscript(rec))
+        && t('review.status.' + rec.reviewStatus) !== 'review.status.' + rec.reviewStatus) {
       tags.appendChild(U.node('span', {
         class: 'vtn-rec-pill',
         text: t('review.status.' + rec.reviewStatus)
@@ -15704,7 +15715,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     if (rec.formalText) {
       body.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       body.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
-    } else if (rec.transcriptPending && !rec.rawText) {
+    } else if (!hasTranscript(rec)) {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
@@ -15776,7 +15787,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       body.appendChild(actions2);
     }
 
-    if (!reviewOnly && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
+    if (!reviewOnly && hasTranscript(rec) && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
       var reviewActions = U.node('div', { class: 'vtn-rec-card__actions' });
       var submit = U.node('button', {
         class: 'vtn-rec-card__retry', type: 'button', text: t('review.submit')

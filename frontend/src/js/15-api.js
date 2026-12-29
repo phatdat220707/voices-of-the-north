@@ -257,6 +257,9 @@
         .map(function (n) { return Number(n).toFixed(5); }).join(',');
     }
     return request(path, { timeout: 10000 }).then(function (data) {
+      if (data && data.consentPolicyVersion) {
+        VTN.config.consentPolicyVersion = data.consentPolicyVersion;
+      }
       return (data && data.stories) || [];
     });
   }

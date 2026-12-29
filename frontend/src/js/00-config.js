@@ -62,7 +62,7 @@
     staticPorts: STATIC_PORTS.slice(),
     /* 與 data/stories.json 的 consentPolicyVersion 保持一致；
        兩者不一致時 build_frontend.py 會以資料檔為準重新內嵌。 */
-    consentPolicyVersion: 'CONSENT-2026-11-v2',
+    consentPolicyVersion: (window.VTN_STORY_DATA && window.VTN_STORY_DATA.consentPolicyVersion) || 'CONSENT-2026-11-v2',
     consentPolicyDate: '2026-11-05',
     storageLimitChars: 3800000,
     maxAudioBytes: 10 * 1024 * 1024,

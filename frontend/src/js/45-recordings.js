@@ -229,7 +229,15 @@
     body.appendChild(actions);
   }
 
+  function hasTranscript(rec) {
+    return !!(rec && (String(rec.formalText || '').trim() || String(rec.rawText || '').trim()));
+  }
+
   function openSubmission(rec) {
+    if (!hasTranscript(rec)) {
+      VTN.ui.toast(t('rec.noTranscriptNote'), 'error');
+      return null;
+    }
     var body = U.node('div');
     body.appendChild(U.node('p', {
       class: 'vtn-rec-desc',
@@ -345,7 +353,8 @@
       text: t('scope.label', { scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey) })
     }));
     if (rec.rolePlayed) tags.appendChild(U.node('span', { class: 'vtn-rec-pill vtn-rec-pill--gold', text: t('story.rolePlayed') }));
-    if (rec.reviewStatus && t('review.status.' + rec.reviewStatus) !== 'review.status.' + rec.reviewStatus) {
+    if (rec.reviewStatus && !(rec.reviewStatus === 'ready' && !hasTranscript(rec))
+        && t('review.status.' + rec.reviewStatus) !== 'review.status.' + rec.reviewStatus) {
       tags.appendChild(U.node('span', {
         class: 'vtn-rec-pill',
         text: t('review.status.' + rec.reviewStatus)
@@ -365,7 +374,7 @@
     if (rec.formalText) {
       body.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       body.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
-    } else if (rec.transcriptPending && !rec.rawText) {
+    } else if (!hasTranscript(rec)) {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
@@ -437,7 +446,7 @@
       body.appendChild(actions2);
     }
 
-    if (!reviewOnly && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
+    if (!reviewOnly && hasTranscript(rec) && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
       var reviewActions = U.node('div', { class: 'vtn-rec-card__actions' });
       var submit = U.node('button', {
         class: 'vtn-rec-card__retry', type: 'button', text: t('review.submit')

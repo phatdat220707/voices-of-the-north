@@ -807,11 +807,11 @@
       }
       delete candidate.errorCode;
       delete candidate.reviewStatus;
-      return VTN.api.records.sync(candidate).then(function () {
+      return VTN.api.records.sync(candidate).then(function (synced) {
         var confirmed = VTN.store.records.patch(rec.id, {
           status: 'done',
-          scope: 'private',
-          requestedScope: 'private',
+          scope: (synced && synced.scope) || 'private',
+          requestedScope: (synced && synced.requestedScope) || 'private',
           mode: 'offline',
           rawText: candidate.rawText,
           formalText: candidate.formalText,
@@ -821,7 +821,6 @@
           transcriptPending: true,
           uploadState: 'done',
           errorCode: null,
-          reviewStatus: null,
           sync: 'synced',
           syncError: null,
           title: candidate.title || rec.title
