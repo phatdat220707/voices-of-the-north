@@ -147,6 +147,66 @@
     return String(dataUrl).split(';base64,')[1];
   }
 
+  function canSavePrivate(rec) {
+    return !!rec && rec.source === 'live' &&
+      (rec.status === 'draft' || rec.status === 'pending') &&
+      rec.owner === VTN.store.ownerId() && VTN.store.role() !== 'visitor' &&
+      /^data:audio\/[^,]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(rec.audioDataURL || '');
+  }
+
+  async function savePrivate(id) {
+    var rec = VTN.store.records.get(id);
+    if (!canSavePrivate(rec)) throw new Error('NO_LOCAL_AUDIO');
+    function checkDraft() {
+      var current = VTN.store.records.get(id);
+      if (!current || current.owner !== rec.owner || current.owner !== VTN.store.ownerId() ||
+          current.audioDataURL !== rec.audioDataURL) throw new Error('DRAFT_CHANGED');
+      return current;
+    }
+    // A different tab may have switched the signed-in account since recording.
+    if (VTN.store.session().oidc) {
+      if (new URL(base(), location.href).origin !== location.origin) throw new Error('WRONG_ORIGIN');
+      var session = (await oidcStatus()).session;
+      if (!session || session.ownerId !== rec.owner || !canSavePrivate(checkDraft())) {
+        throw Object.assign(new Error('ACCOUNT_CHANGED'), { status: 403 });
+      }
+    }
+
+    // "done" means the recording is complete. No text, sharing intent,
+    // attachments or local draft state are copied into this private upload.
+    var title = rec.title === VTN.i18n.t('rec.untitledDraft') ? VTN.i18n.t('rec.untitled') : rec.title;
+    var body = {
+      id: id, title: title, createdAt: rec.createdAt, source: 'live', status: 'done',
+      mode: 'audio-only', transcriptionStatus: 'unavailable',
+      scope: 'private', requestedScope: 'private', consentRef: rec.consentRef,
+      mime: rec.mime, durationSec: rec.durationSec, durationSource: rec.durationSource,
+      audioBase64: toBase64(rec.audioDataURL)
+    };
+    var result = await request('/api/records', { method: 'POST', body: body, timeout: 30000 });
+    var saved = result && result.record;
+    if (!saved || result.ok !== true || result.id !== id || saved.id !== id ||
+        saved.owner !== rec.owner || saved.status !== 'done' || saved.scope !== 'private' ||
+        saved.requestedScope !== 'private' || saved.reviewStatus !== 'ready' ||
+        saved.mode !== 'audio-only' || saved.transcriptionStatus !== 'unavailable' ||
+        saved.audioUrl !== '/api/records/' + id + '/audio') {
+      throw new Error('UNCONFIRMED_SAVE');
+    }
+    var current = checkDraft();
+    if (!canSavePrivate(current)) {
+      // A concurrent GET may already have confirmed this exact recording.
+      if (current.sync === 'synced' && current.mode === saved.mode && current.status === 'done' &&
+          current.reviewStatus === 'ready' && current.requestedScope === 'private' &&
+          current.scope === 'private' && current.audioUrl === saved.audioUrl) return current;
+      throw new Error('DRAFT_CHANGED');
+    }
+    return VTN.store.records.patch(id, {
+      title: title, status: 'done', uploadState: 'done', sync: 'synced', syncAt: Date.now(),
+      errorCode: null, syncError: null, mode: saved.mode, transcriptionStatus: saved.transcriptionStatus,
+      scope: saved.scope, requestedScope: saved.requestedScope, reviewStatus: saved.reviewStatus,
+      audioUrl: tokenizeAudioUrl(saved.audioUrl)
+    }, { suppressSync: true });
+  }
+
   function syncRecord(rec) {
     var payload = Object.assign({}, rec);
     payload.audioBase64 = toBase64(rec.audioDataURL);
@@ -317,6 +377,8 @@
     cachedHealth: function () { return healthCache.data; },
     viewerHeaders: viewerHeaders,
     records: {
+      canSavePrivate: canSavePrivate,
+      savePrivate: savePrivate,
       sync: syncRecord,
       syncIfSynced: syncIfSynced,
       pull: pullRecords,

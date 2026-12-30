@@ -176,6 +176,14 @@
 }
 .vtn-rec-btn + .vtn-rec-btn { margin-top: 10px; }
 .vtn-rec-btn:disabled { opacity: 0.5; cursor: default; }
+.vtn-audio-only {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--sage-wash, #EAF0E5);
+  border-radius: 16px;
+}
+.vtn-audio-only .vtn-rec-note { margin: 0 0 10px; }
+.vtn-audio-only .vtn-rec-btn { padding: 8px 14px; line-height: 1.35; }
 
 /* ---------- 準備步：大咪 ---------- */
 .vtn-rec-mic {

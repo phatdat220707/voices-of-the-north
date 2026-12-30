@@ -12,7 +12,7 @@
 
   function syncPendingRecords() {
     var pending = VTN.store.records.list().filter(function (rec) {
-      return rec.sync === 'failed' && rec.status === 'done';
+      return rec.source !== 'demo' && rec.sync === 'failed' && rec.status === 'done';
     }).slice(0, 2);
     pending.forEach(function (rec) {
       VTN.api.records.sync(rec).then(function () {
@@ -48,14 +48,29 @@
     return keys.some(function (key) { return !SYNC_ONLY_KEYS[key]; });
   }
 
-  function checkHealth(force) {
-    return Promise.all([VTN.account.refreshOIDC(), VTN.api.health(force)]).then(function (results) {
+  function hasRecordSession(status) {
+    var current = VTN.store.session();
+    if (!status || !current || (current.role !== 'member' && current.role !== 'admin')) return false;
+    if (status.enabled === false) return !current.oidc && !!current.token && current.token !== 'local-demo';
+    var verified = status.session;
+    return status.enabled === true && verified && verified.oidc && current.oidc &&
+      verified.ownerId === current.ownerId && verified.role === current.role && verified.expiresAt === current.expiresAt;
+  }
+
+  function checkHealth(force, initial) {
+    // Restore a verified account's list even if the independent health check times out.
+    var auth = VTN.account.refreshOIDC().then(function (status) {
+      if (initial && hasRecordSession(status) && status.enabled) pullRemoteRecords();
+      return status;
+    });
+    return Promise.all([auth, VTN.api.health(force)]).then(function (results) {
+      var status = results[0];
       var data = results[1];
       VTN.ui.renderStatus();
       if (VTN.assistant) VTN.assistant.refresh();
-      if (data && data.storage_ready) {
+      if (data && data.storage_ready && hasRecordSession(status)) {
         syncPendingRecords();
-        pullRemoteRecords();
+        if (!initial || !status.enabled) pullRemoteRecords();
       }
       return data;
     }).catch(function () {
@@ -88,7 +103,7 @@
       VTN.map.init();
       if (VTN.onboard) VTN.onboard.init();
 
-      checkHealth(true);
+      checkHealth(true, true);
       startHealthLoop();
 
       window.addEventListener('online', function () {

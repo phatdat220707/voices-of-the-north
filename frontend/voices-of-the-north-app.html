@@ -1850,6 +1850,14 @@ body:has(.sheet.is-show) .toast {
 }
 .vtn-rec-btn + .vtn-rec-btn { margin-top: 10px; }
 .vtn-rec-btn:disabled { opacity: 0.5; cursor: default; }
+.vtn-audio-only {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--sage-wash, #EAF0E5);
+  border-radius: 16px;
+}
+.vtn-audio-only .vtn-rec-note { margin: 0 0 10px; }
+.vtn-audio-only .vtn-rec-btn { padding: 8px 14px; line-height: 1.35; }
 
 /* ---------- 準備步：大咪 ---------- */
 .vtn-rec-mic {
@@ -6512,9 +6520,9 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.emptyDoneText': '經過核對並確認分享範圍的故事，會保存在這裡。',
       'rec.trust': '錄音先存喺呢部裝置；登入後可同步到測試伺服器。預設私人，撤回會一併清除。',
       'rec.sheetTitle': '錄一段故事',
-      'rec.sheetSub': '先存本機，再決定係咪上傳轉寫',
+      'rec.sheetSub': '先存本機，再決定係咪上傳',
       'rec.prepLead': '準備好就可以開始，錄音最長 3 分鐘。',
-      'rec.prepDesc': '錄音會先存喺呢部裝置。只有你按「上傳並轉寫」，音訊才會送到 {host}；測試版請勿錄入真實長者個人資料。',
+      'rec.prepDesc': '錄音會先存喺本機。揀選轉寫或私人儲存先會傳去 {host}。測試期間請勿錄入真實長者嘅個人資料。',
       'rec.cardTitle': '想問長者邊條問題？（可選）',
       'rec.cardNone': '唔用問題卡，自由講',
       'rec.cardHint': '揀一條問題，錄音時可以望住提示。',
@@ -6524,7 +6532,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.prepNote': '未經同意，唔會公開、唔會用嚟訓練模型；你可以隨時撤回並要求刪除。',
       'consent.title': '長者口述歷史知情同意書',
       'consent.point1': '錄音會先存喺呢部裝置成為草稿，未上傳前唔會離開裝置。',
-      'consent.point2': '當你按「上傳並轉寫」，音訊會送到 {host} 的轉寫服務；測試伺服器可能暫存錄音與逐字稿。',
+      'consent.point2': '上傳並轉寫會將音訊傳去 {host} 做語音辨識。私人儲存只會上傳錄音，供你同管理員存取。測試伺服器可能暫存錄音同逐字稿。',
       'consent.point3': '只有已授權的內容會用於村落問答；分享範圍預設私人，每則故事可獨立設定。',
       'consent.point4': '你可以在「我的」更改分享範圍、申請更正或整則撤回；每次改動都會留下同意記錄與稽核日誌。',
       'consent.point5': '刪除錄音會即時移除本機音訊與逐字稿；如已同步，會要求伺服器一併刪除，失敗會如實告知。',
@@ -6534,7 +6542,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.stopAria': '停止錄音',
       'rec.liveHint': '正在錄音，最長 {max} 分鐘；停低會即刻存成草稿。',
       'rec.cancelRec': '取消錄音',
-      'rec.reviewLead': '試聽一次，確認無問題就上傳轉寫。',
+      'rec.reviewLead': '試聽錄音，揀選儲存方式。',
       'rec.livePill': '現場錄音',
       'rec.upload': '上傳並轉寫',
       'rec.rerecord': '重新錄音',
@@ -6556,7 +6564,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.micDenied': '未取得麥克風權限。請在瀏覽器設定允許後再試。',
       'rec.micError': '未能開始錄音：{msg}',
       'rec.draftSaved': '已存為草稿（{time}），即使上傳失敗都唔會消失。',
-      'rec.draftBody': '草稿仲未上傳。你可以先試聽，準備好再上傳轉寫。',
+      'rec.draftBody': '草稿未上傳。你可以先試聽，再揀儲存方式。',
       'rec.audioDropped': '音檔已因儲存空間不足移除，逐字稿仍然保留。',
       'rec.uploading': '上傳中…',
       'rec.retry': '重試上傳',
@@ -6596,13 +6604,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.resultPending': '已保存為「待轉寫」',
       'rec.pendingSaved': '錄音（{time}）已完整存於本機，可隨時重試。',
       'rec.goPending': '去「待轉寫」',
-      'rec.savePrivateNoStt': '不轉寫，以私人方式保存至伺服器',
-      'rec.savingPrivate': '正在保存私人錄音…',
-      'rec.resultSavedPrivate': '已以私人方式保存（未轉寫）',
-      'rec.savedPrivateNoStt': '已以私人方式保存至伺服器（未轉寫逐字稿）。',
-      'rec.savePrivateSignIn': '請先以受邀帳戶登入再保存至伺服器；本機草稿仍已保留。',
-      'rec.savePrivateFailed': '未能保存至伺服器，本機草稿仍已完整保留，請稍後重試。',
-      'rec.noTranscriptNote': '此錄音在未設定語音辨識時以私人方式保存，尚未轉寫逐字稿。',
       'rec.countAnnounce': '草稿 {draft} 段，待轉寫 {pending} 段，已完成 {done} 段。',
       'rec.status.draft': '草稿',
       'rec.status.pending': '待轉寫',
@@ -6627,8 +6628,17 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.audioLocalNote': '音訊只存喺本機瀏覽器，唔會自動同步到雲端。',
       'rec.versionNote': '第 {v} 版・{date}（原文仍保留）',
       'rec.noWords': '此錄音未提供逐詞時間戳。',
-      'rec.demoMissing': '搵唔到示範故事資料。',
-      'rec.demoDone': '已用示範故事建立一筆完成紀錄（離線可用）。',
+      'rec.demoMissing': '目前嘅故事庫未有可播放嘅錄音。',
+      'rec.demoDone': '已喺本機建立示範紀錄。',
+      'rec.privateHint': '轉寫暫時用唔到。可以只上傳錄音，供你同管理員存取。唔會自動送審或公開。',
+      'rec.savePrivate': '私人儲存錄音（不轉寫）',
+      'rec.privateSaving': '正在私人儲存…',
+      'rec.privateSaved': '錄音已私人儲存，未轉寫。',
+      'rec.privateId': '錄音編號 {id}。未有逐字稿，未能送審。',
+      'rec.noTranscript': '未轉寫',
+      'rec.privateAuth': '請重新登入原本嘅帳戶再試。草稿仍喺本機。',
+      'rec.privateFailed': '未能確認伺服器已儲存錄音。已保留本機草稿，請稍後再試。',
+      'err.serviceUnavailable': '服務暫時無法使用，請稍後重試。',
 
       'err.notFound': '轉寫服務網址不正確（404）。錄音已完整存於本機，待轉寫，可重試。API：{url}',
       'err.tooLarge': '音訊檔案超過大小上限（413）。錄音已存於本機，請縮短錄音或匯出後再試。',
@@ -6655,7 +6665,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'scope.auditNote': '每次更改都會記錄同意版本（{version}）與稽核日誌；伺服器亦會按範圍過濾。',
       'scope.saved': '分享範圍已改為「{scope}」。',
       'scope.private': '私人',
-      'scope.privateHint': '只有你喺呢部裝置或登入後睇到。',
+      'scope.privateHint': '上傳後只供你同管理員存取。',
       'scope.family': '家人',
       'scope.familyHint': '只限你指定嘅家人組別。',
       'scope.community': '社區',
@@ -7263,9 +7273,9 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.emptyDoneText': '经过核对并确认分享范围的故事，会保存在这里。',
       'rec.trust': '录音先存在这台设备；登录后可同步到测试服务器。默认私人，撤回会一并清除。',
       'rec.sheetTitle': '录一段故事',
-      'rec.sheetSub': '先存本机，再决定是否上传转写',
+      'rec.sheetSub': '先存本机，再决定是否上传',
       'rec.prepLead': '准备好就可以开始，录音最长 3 分钟。',
-      'rec.prepDesc': '录音会先存在这台设备。只有你按「上传并转写」，音频才会送到 {host}；测试版请勿录入真实长者个人资料。',
+      'rec.prepDesc': '录音先保存在本机。选择转写或私密保存后才会上传到 {host}。测试期间请勿录入真实长者的个人资料。',
       'rec.cardTitle': '想问长者哪条问题？（可选）',
       'rec.cardNone': '不用问题卡，自由说',
       'rec.cardHint': '选一条问题，录音时可以看着提示。',
@@ -7275,7 +7285,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.prepNote': '未经同意，不会公开、不会用于训练模型；你可以随时撤回并要求删除。',
       'consent.title': '长者口述历史知情同意书',
       'consent.point1': '录音会先存在这台设备成为草稿，未上传前不会离开设备。',
-      'consent.point2': '当你按「上传并转写」，音频会送到 {host} 的转写服务；测试服务器可能暂存录音与逐字稿。',
+      'consent.point2': '上传并转写会将音频发到 {host} 进行语音识别。私密保存只上传录音，供你和管理员访问。测试服务器可能暂存录音与逐字稿。',
       'consent.point3': '只有已授权的内容会用于村落问答；分享范围默认私人，每则故事可独立设置。',
       'consent.point4': '你可以在「我的」更改分享范围、申请更正或整则撤回；每次改动都会留下同意记录与审计日志。',
       'consent.point5': '删除录音会即时移除本机音频与逐字稿；如已同步，会要求服务器一并删除，失败会如实告知。',
@@ -7285,7 +7295,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.stopAria': '停止录音',
       'rec.liveHint': '正在录音，最长 {max} 分钟；停下会立即存成草稿。',
       'rec.cancelRec': '取消录音',
-      'rec.reviewLead': '试听一次，确认没问题就上传转写。',
+      'rec.reviewLead': '试听录音，选择保存方式。',
       'rec.livePill': '现场录音',
       'rec.upload': '上传并转写',
       'rec.rerecord': '重新录音',
@@ -7307,7 +7317,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.micDenied': '未取得麦克风权限。请在浏览器设置允许后再试。',
       'rec.micError': '未能开始录音：{msg}',
       'rec.draftSaved': '已存为草稿（{time}），即使上传失败也不会消失。',
-      'rec.draftBody': '草稿还未上传。你可以先试听，准备好再上传转写。',
+      'rec.draftBody': '草稿尚未上传。可以先试听，再选择保存方式。',
       'rec.audioDropped': '音频已因存储空间不足移除，逐字稿仍然保留。',
       'rec.uploading': '上传中…',
       'rec.retry': '重试上传',
@@ -7347,13 +7357,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.resultPending': '已保存为「待转写」',
       'rec.pendingSaved': '录音（{time}）已完整存于本机，可随时重试。',
       'rec.goPending': '去「待转写」',
-      'rec.savePrivateNoStt': '不转写，以私人方式保存至服务器',
-      'rec.savingPrivate': '正在保存私人录音…',
-      'rec.resultSavedPrivate': '已以私人方式保存（未转写）',
-      'rec.savedPrivateNoStt': '已以私人方式保存至服务器（未转写逐字稿）。',
-      'rec.savePrivateSignIn': '请先使用受邀账户登录再保存至服务器；本地草稿仍已保留。',
-      'rec.savePrivateFailed': '未能保存至服务器，本地草稿仍已完整保留，请稍后重试。',
-      'rec.noTranscriptNote': '此录音在未设置语音识别时以私人方式保存，尚未转写逐字稿。',
       'rec.countAnnounce': '草稿 {draft} 段，待转写 {pending} 段，已完成 {done} 段。',
       'rec.status.draft': '草稿',
       'rec.status.pending': '待转写',
@@ -7378,8 +7381,17 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.audioLocalNote': '音频只存于本机浏览器，不会自动同步到云端。',
       'rec.versionNote': '第 {v} 版・{date}（原文仍保留）',
       'rec.noWords': '此录音未提供逐词时间戳。',
-      'rec.demoMissing': '找不到示范故事资料。',
-      'rec.demoDone': '已用示范故事建立一笔完成记录（离线可用）。',
+      'rec.demoMissing': '当前故事库没有可播放的录音。',
+      'rec.demoDone': '已在本机创建示范记录。',
+      'rec.privateHint': '转写暂不可用。可以只上传录音，供你和管理员访问。不会自动送审或公开。',
+      'rec.savePrivate': '私密保存录音（不转写）',
+      'rec.privateSaving': '正在私密保存…',
+      'rec.privateSaved': '录音已私密保存，未转写。',
+      'rec.privateId': '录音编号 {id}。暂无逐字稿，无法送审。',
+      'rec.noTranscript': '未转写',
+      'rec.privateAuth': '请重新登录原账号再试。草稿仍在本机。',
+      'rec.privateFailed': '未能确认服务器已保存录音。本机草稿已保留，请稍后重试。',
+      'err.serviceUnavailable': '服务暂不可用，请稍后重试。',
 
       'err.notFound': '转写服务地址不正确（404）。录音已完整存于本机，待转写，可重试。API：{url}',
       'err.tooLarge': '音频文件超过大小上限（413）。录音已存于本机，请缩短录音或导出后再试。',
@@ -7406,7 +7418,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'scope.auditNote': '每次更改都会记录同意版本（{version}）与审计日志；服务器也会按范围过滤。',
       'scope.saved': '分享范围已改为「{scope}」。',
       'scope.private': '私人',
-      'scope.privateHint': '只有你在这台设备或登录后看到。',
+      'scope.privateHint': '上传后仅供你和管理员访问。',
       'scope.family': '家人',
       'scope.familyHint': '只限你指定的家人组别。',
       'scope.community': '社区',
@@ -8014,9 +8026,9 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.emptyDoneText': 'Reviewed stories with a confirmed sharing scope appear here.',
       'rec.trust': 'Audio is stored on this device first. Sign in to sync to the test server. Private by default; withdrawal clears it.',
       'rec.sheetTitle': 'Record a story',
-      'rec.sheetSub': 'Saved locally first — upload only when you choose',
+      'rec.sheetSub': 'Saved locally first. You choose whether to upload.',
       'rec.prepLead': 'When you are ready, start recording. Maximum 3 minutes.',
-      'rec.prepDesc': 'The recording is saved on this device first. Only when you tap “Upload & transcribe” is the audio sent to {host}. Please do not record real elders’ personal data in this demo.',
+      'rec.prepDesc': 'Audio stays on this device until you choose transcription or private saving on {host}. Do not record real personal information in this demo.',
       'rec.cardTitle': 'A question to ask the elder (optional)',
       'rec.cardNone': 'No question card — speak freely',
       'rec.cardHint': 'Pick a question to keep on screen while recording.',
@@ -8026,7 +8038,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.prepNote': 'Without consent we never publish it or train models on it. You can withdraw and request deletion at any time.',
       'consent.title': 'Oral history consent form',
       'consent.point1': 'The recording is first saved on this device as a draft and does not leave it until you upload.',
-      'consent.point2': 'When you tap “Upload & transcribe”, the audio is sent to the transcription service at {host}. The test server may retain the audio and transcript temporarily.',
+      'consent.point2': 'Transcription sends audio to {host} for speech recognition. Private saving uploads audio for you and admins only, without transcription. The test server may temporarily keep recordings and transcripts.',
       'consent.point3': 'Only authorised content is used for village Q&A. Sharing is private by default and set per story.',
       'consent.point4': 'In “Me” you can change the sharing scope, request a correction, or withdraw the whole story. Every change leaves a consent record and an audit entry.',
       'consent.point5': 'Deleting a recording removes the local audio and transcript immediately. If it was synced, the server is asked to delete it too; failures are reported honestly.',
@@ -8036,7 +8048,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.stopAria': 'Stop recording',
       'rec.liveHint': 'Recording. Maximum {max} minutes; stopping saves a draft immediately.',
       'rec.cancelRec': 'Cancel recording',
-      'rec.reviewLead': 'Listen once, then upload for transcription.',
+      'rec.reviewLead': 'Listen back and choose how to save.',
       'rec.livePill': 'Live recording',
       'rec.upload': 'Upload & transcribe',
       'rec.rerecord': 'Record again',
@@ -8058,7 +8070,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.micDenied': 'Microphone permission denied. Allow it in your browser settings and try again.',
       'rec.micError': 'Could not start recording: {msg}',
       'rec.draftSaved': 'Saved as a draft ({time}). It will not disappear even if upload fails.',
-      'rec.draftBody': 'This draft has not been uploaded. Listen first, then upload when ready.',
+      'rec.draftBody': 'This draft is on your device. Listen back before choosing how to save.',
       'rec.audioDropped': 'Audio was removed to free storage; the transcript is still kept.',
       'rec.uploading': 'Uploading…',
       'rec.retry': 'Retry upload',
@@ -8098,13 +8110,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.resultPending': 'Saved as “pending transcription”',
       'rec.pendingSaved': 'The recording ({time}) is fully saved on this device and can be retried anytime.',
       'rec.goPending': 'Go to “Pending”',
-      'rec.savePrivateNoStt': 'Save privately without transcript',
-      'rec.savingPrivate': 'Saving private recording…',
-      'rec.resultSavedPrivate': 'Saved privately without transcript',
-      'rec.savedPrivateNoStt': 'Saved privately to the server without a transcript.',
-      'rec.savePrivateSignIn': 'Sign in with an invited account to save to the server; your local draft is kept.',
-      'rec.savePrivateFailed': 'Could not save to the server; your local draft is preserved. Try again later.',
-      'rec.noTranscriptNote': 'Saved privately while transcription is unavailable; no transcript yet.',
       'rec.countAnnounce': '{draft} drafts, {pending} pending, {done} finished.',
       'rec.status.draft': 'Draft',
       'rec.status.pending': 'Pending',
@@ -8129,8 +8134,17 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'rec.audioLocalNote': 'Audio is kept only in this browser; it is not synced to the cloud.',
       'rec.versionNote': 'Version {v} · {date} (original text retained)',
       'rec.noWords': 'No word-level timestamps for this recording.',
-      'rec.demoMissing': 'Demo story data not found.',
-      'rec.demoDone': 'Created a finished record from the demo story (works offline).',
+      'rec.demoMissing': 'No playable audio is available in the current catalogue.',
+      'rec.demoDone': 'Demo recording saved on this device.',
+      'rec.privateHint': 'Transcription is unavailable. Save the audio for you and admins only. It will stay out of the review queue.',
+      'rec.savePrivate': 'Save privately without a transcript',
+      'rec.privateSaving': 'Saving privately…',
+      'rec.privateSaved': 'Audio saved privately without a transcript.',
+      'rec.privateId': 'Recording ID {id}. A transcript is required before review.',
+      'rec.noTranscript': 'No transcript',
+      'rec.privateAuth': 'Sign back in to the original account and retry. Your draft is still on this device.',
+      'rec.privateFailed': 'The server did not confirm the save. Your local draft is intact. Try again later.',
+      'err.serviceUnavailable': 'The service is temporarily unavailable. Try again later.',
 
       'err.notFound': 'The transcription URL is wrong (404). Your recording is fully saved locally as pending; you can retry. API: {url}',
       'err.tooLarge': 'The audio exceeds the size limit (413). It is saved locally; shorten the recording or export it and try again.',
@@ -8157,7 +8171,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       'scope.auditNote': 'Every change records the consent version ({version}) and an audit entry; the server also filters by scope.',
       'scope.saved': 'Sharing scope changed to “{scope}”.',
       'scope.private': 'Private',
-      'scope.privateHint': 'Only you, on this device or when signed in.',
+      'scope.privateHint': 'Once uploaded, only you and admins can access it.',
       'scope.family': 'Family',
       'scope.familyHint': 'Only your designated family group.',
       'scope.community': 'Community',
@@ -8935,7 +8949,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     }
 
     /* 第一階段：由最舊開始丟棄音訊本體，保留逐字稿 */
-    var byAge = list.slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+    // Unsynced drafts may be the only copy, including during a server save.
+    var byAge = list.filter(function (r) { return r.status === 'done'; }).sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
     for (var i = 0; i < byAge.length && json.length > VTN.config.storageLimitChars; i++) {
       var rec = byAge[i];
       if (!rec.audioDataURL || rec.id === protectId) continue;
@@ -8959,9 +8974,9 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
     var ok = rawSet(K.records, json);
     if (!ok) {
-      /* 最後手段：把音訊全部移出持久層，避免整批寫入失敗 */
+      /* 最後手段：移除已完成錄音的音訊，保留草稿與待轉寫內容 */
       list.forEach(function (r) {
-        if (r.id !== protectId && r.audioDataURL) {
+        if (r.status === 'done' && r.id !== protectId && r.audioDataURL) {
           r.audioDataURL = null;
           r.audioDropped = true;
           evicted.push({ id: r.id, title: r.title || '', kind: 'audio' });
@@ -9004,6 +9019,15 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     out.iconKey = RECORD_ICON_KEYS.indexOf(out.iconKey) === -1 ? null : out.iconKey;
     if (out.sync === 'synced' && out.syncAt) out.syncAt = Number(out.syncAt);
     return out;
+  }
+
+  function hasTranscript(rec) {
+    return !!(rec && (String(rec.formalText || '').trim() || String(rec.rawText || '').trim()));
+  }
+
+  // The first Option A clients saved these as offline + transcriptPending.
+  function isAudioOnly(rec) {
+    return !!rec && (rec.mode === 'audio-only' || (rec.transcriptPending === true && !hasTranscript(rec)));
   }
 
   function deriveTitle(rec) {
@@ -9138,6 +9162,13 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
         changed++;
         return;
       }
+      // Never replace a working draft with a partial or unrelated list response.
+      if (local.status !== 'done' && local.audioDataURL &&
+          (remote.owner !== local.owner || remote.status !== 'done' || remote.scope !== 'private' ||
+           remote.requestedScope !== 'private' || remote.reviewStatus !== 'ready' ||
+           !isAudioOnly(remote) || hasTranscript(remote) ||
+           (remote.mode === 'audio-only' && remote.transcriptionStatus !== 'unavailable') ||
+           String(remote.audioUrl || '').split('?')[0] !== '/api/records/' + local.id + '/audio')) return;
       if ((remote.updatedAt || 0) >= (local.updatedAt || 0)) {
         var merged = Object.assign({}, local, remote, { sync: 'synced' });
         if (local.audioDataURL) merged.audioDataURL = local.audioDataURL;
@@ -9173,6 +9204,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
   function scopeOf(item) {
     if (!item) return prefs.scope || 'private';
+    if (isAudioOnly(item)) return 'private';
     if (scopeOverrides[item.id]) return scopeOverrides[item.id];
     if (VTN.SCOPES.indexOf(item.scope) !== -1) return item.scope;
     return prefs.scope || 'private';
@@ -9180,6 +9212,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
   function setScope(item, scope, options) {
     if (VTN.SCOPES.indexOf(scope) === -1) return null;
+    if (isAudioOnly(item)) return null;
     var previous = scopeOf(item);
     scopeOverrides[item.id] = scope;
     rawSet(K.scopes, JSON.stringify(scopeOverrides));
@@ -9508,6 +9541,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     /* 錄音 */
     records: {
       list: listRecords,
+      hasTranscript: hasTranscript,
+      isAudioOnly: isAudioOnly,
       all: allRecordsRaw,
       get: getRecord,
       save: saveRecord,
@@ -9697,6 +9732,66 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     return String(dataUrl).split(';base64,')[1];
   }
 
+  function canSavePrivate(rec) {
+    return !!rec && rec.source === 'live' &&
+      (rec.status === 'draft' || rec.status === 'pending') &&
+      rec.owner === VTN.store.ownerId() && VTN.store.role() !== 'visitor' &&
+      /^data:audio\/[^,]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(rec.audioDataURL || '');
+  }
+
+  async function savePrivate(id) {
+    var rec = VTN.store.records.get(id);
+    if (!canSavePrivate(rec)) throw new Error('NO_LOCAL_AUDIO');
+    function checkDraft() {
+      var current = VTN.store.records.get(id);
+      if (!current || current.owner !== rec.owner || current.owner !== VTN.store.ownerId() ||
+          current.audioDataURL !== rec.audioDataURL) throw new Error('DRAFT_CHANGED');
+      return current;
+    }
+    // A different tab may have switched the signed-in account since recording.
+    if (VTN.store.session().oidc) {
+      if (new URL(base(), location.href).origin !== location.origin) throw new Error('WRONG_ORIGIN');
+      var session = (await oidcStatus()).session;
+      if (!session || session.ownerId !== rec.owner || !canSavePrivate(checkDraft())) {
+        throw Object.assign(new Error('ACCOUNT_CHANGED'), { status: 403 });
+      }
+    }
+
+    // "done" means the recording is complete. No text, sharing intent,
+    // attachments or local draft state are copied into this private upload.
+    var title = rec.title === VTN.i18n.t('rec.untitledDraft') ? VTN.i18n.t('rec.untitled') : rec.title;
+    var body = {
+      id: id, title: title, createdAt: rec.createdAt, source: 'live', status: 'done',
+      mode: 'audio-only', transcriptionStatus: 'unavailable',
+      scope: 'private', requestedScope: 'private', consentRef: rec.consentRef,
+      mime: rec.mime, durationSec: rec.durationSec, durationSource: rec.durationSource,
+      audioBase64: toBase64(rec.audioDataURL)
+    };
+    var result = await request('/api/records', { method: 'POST', body: body, timeout: 30000 });
+    var saved = result && result.record;
+    if (!saved || result.ok !== true || result.id !== id || saved.id !== id ||
+        saved.owner !== rec.owner || saved.status !== 'done' || saved.scope !== 'private' ||
+        saved.requestedScope !== 'private' || saved.reviewStatus !== 'ready' ||
+        saved.mode !== 'audio-only' || saved.transcriptionStatus !== 'unavailable' ||
+        saved.audioUrl !== '/api/records/' + id + '/audio') {
+      throw new Error('UNCONFIRMED_SAVE');
+    }
+    var current = checkDraft();
+    if (!canSavePrivate(current)) {
+      // A concurrent GET may already have confirmed this exact recording.
+      if (current.sync === 'synced' && current.mode === saved.mode && current.status === 'done' &&
+          current.reviewStatus === 'ready' && current.requestedScope === 'private' &&
+          current.scope === 'private' && current.audioUrl === saved.audioUrl) return current;
+      throw new Error('DRAFT_CHANGED');
+    }
+    return VTN.store.records.patch(id, {
+      title: title, status: 'done', uploadState: 'done', sync: 'synced', syncAt: Date.now(),
+      errorCode: null, syncError: null, mode: saved.mode, transcriptionStatus: saved.transcriptionStatus,
+      scope: saved.scope, requestedScope: saved.requestedScope, reviewStatus: saved.reviewStatus,
+      audioUrl: tokenizeAudioUrl(saved.audioUrl)
+    }, { suppressSync: true });
+  }
+
   function syncRecord(rec) {
     var payload = Object.assign({}, rec);
     payload.audioBase64 = toBase64(rec.audioDataURL);
@@ -9867,6 +9962,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     cachedHealth: function () { return healthCache.data; },
     viewerHeaders: viewerHeaders,
     records: {
+      canSavePrivate: canSavePrivate,
+      savePrivate: savePrivate,
       sync: syncRecord,
       syncIfSynced: syncIfSynced,
       pull: pullRecords,
@@ -14205,7 +14302,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
  *
  * 誠實文案（第 12、20 項）：
  *   同意書講明「先存本機、上傳才會離開裝置、測試伺服器可能暫存、可實體刪除」，
- *   並附版本號 CONSENT-2026-11-v2；唔會再寫「非永久儲存、可隨時撤回」而實際做唔到。
+ *   並附目前的同意書版本號；唔會再寫「非永久儲存、可隨時撤回」而實際做唔到。
  * ========================================================================== */
 
 (function () {
@@ -14352,13 +14449,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     var listenBtn = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button' });
     listenBtn.innerHTML = '<i class="fa-solid fa-headphones" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.listenDemo')) + '</span>';
-    listenBtn.addEventListener('click', function () {
-      var story = pickPlayableDemoStory();
-      if (!story) { VTN.ui.toast(t('rec.demoMissing'), 'error'); return; }
-      close();
-      VTN.router.go('stories', { story: story.id });
-      setTimeout(function () { VTN.audio.playStory(story.id, 0); }, 260);
-    });
+    listenBtn.addEventListener('click', function () { chooseDemo(true); });
     steps.prep.appendChild(listenBtn);
 
     var demoBtn = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--gold', type: 'button' });
@@ -14435,6 +14526,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     metaRow.appendChild(state.durPill);
     steps.review.appendChild(metaRow);
 
+    state.privateHost = U.node('div');
+    steps.review.appendChild(state.privateHost);
     steps.review.appendChild(buildAttachBlock());
     state.iconHost = U.node('div', { class: 'vtn-rec-icons-host' });
     steps.review.appendChild(state.iconHost);
@@ -14444,28 +14537,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       U.escapeHtml(t('rec.upload')) + '</span>';
     state.uploadBtn.addEventListener('click', uploadCurrent);
     steps.review.appendChild(state.uploadBtn);
-
-    state.savePrivateBtn = U.node('button', {
-      class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', hidden: 'hidden',
-      text: t('rec.savePrivateNoStt')
-    });
-    state.savePrivateBtn.addEventListener('click', function () {
-      var rec = VTN.store.records.get(state.recordId);
-      if (!rec) {
-        VTN.ui.toast(t('rec.draftMissing'), 'error');
-        showStep('prep');
-        return;
-      }
-      state.savePrivateBtn.disabled = true;
-      state.savePrivateBtn.textContent = t('rec.savingPrivate');
-      savePrivateWithoutTranscript(rec, { blob: state.blob, onDone: renderSuccess })
-        .catch(function () { /* 失敗保留草稿，toast 已顯示 */ })
-        .then(function () {
-          state.savePrivateBtn.disabled = false;
-          state.savePrivateBtn.textContent = t('rec.savePrivateNoStt');
-        });
-    });
-    steps.review.appendChild(state.savePrivateBtn);
 
     var rerecord = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.rerecord') });
     rerecord.addEventListener('click', function () {
@@ -14558,6 +14629,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
    * 2. 開關與步驟
    * ======================================================================= */
   function showStep(name) {
+    cancelDemoProbe();
     Object.keys(steps).forEach(function (key) { steps[key].hidden = key !== name; });
     var first = steps[name].querySelector('button, select, input');
     if (first) setTimeout(function () { first.focus(); }, 40);
@@ -14576,6 +14648,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
   }
 
   function close() {
+    cancelDemoProbe();
     if (!overlay) return;
     overlay.classList.remove('is-open');
     overlay.setAttribute('aria-hidden', 'true');
@@ -14605,11 +14678,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
-  function updatePrivateSaveVisibility() {
-    if (!state.savePrivateBtn) return;
-    state.savePrivateBtn.hidden = !(state.health.checked && !state.health.stt);
-  }
-
   function checkHealth() {
     setPill('checking', '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.checking')) + '</span>');
@@ -14617,18 +14685,21 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       state.health.checked = true;
       state.health.stt = !!data.stt_ready;
       state.health.reason = data.stt_reason || '';
+      if (state.recordId && !steps.review.hidden && !busy.has(state.recordId)) {
+        state.privateHost.textContent = '';
+        var draft = VTN.store.records.get(state.recordId);
+        if (draft) addPrivateSave(state.privateHost, draft);
+      }
       if (state.health.stt) setPill('online',
         '<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>' + U.escapeHtml(t('rec.online')) + '</span>');
       else setPill('offline',
         '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>' + U.escapeHtml(t('rec.offline')) + '</span>');
-      updatePrivateSaveVisibility();
       VTN.ui.renderStatus();
     }).catch(function () {
       state.health.checked = true;
       state.health.stt = false;
       setPill('offline', '<i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i><span>' +
         U.escapeHtml(t('rec.serverDown')) + '</span>');
-      updatePrivateSaveVisibility();
       VTN.ui.renderStatus();
     });
   }
@@ -14790,6 +14861,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       note.textContent = t('rec.draftSaved', { time: U.fmtTime(state.duration) });
     }
     applyQuotaWarning(saved.quota);
+    state.privateHost.textContent = '';
+    addPrivateSave(state.privateHost, saved.record);
     if (state.iconHost) {
       var recordId = saved && saved.record ? saved.record.id : state.recordId;
       var chosen = saved && saved.record ? saved.record.iconKey : null;
@@ -14798,7 +14871,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
         VTN.store.records.patch(recordId, { iconKey: key });
       }));
     }
-    updatePrivateSaveVisibility();
     showStep('review');
   }
 
@@ -14817,6 +14889,56 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
   /* =========================================================================
    * 4. 上傳
    * ======================================================================= */
+  // One operation per recording, including retries from the recordings list.
+  var busy = new Set();
+
+  function addPrivateSave(host, rec) {
+    var health = VTN.api.cachedHealth();
+    if (rec.errorCode !== 'sttUnavailable' && !(health && health.stt_ready === false)) return;
+    if (!VTN.api.records.canSavePrivate(rec)) return;
+
+    var box = U.node('div', { class: 'vtn-audio-only' });
+    box.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.privateHint') }));
+    var button = U.node('button', {
+      type: 'button', class: 'vtn-rec-btn vtn-rec-btn--primary', text: t('rec.savePrivate')
+    });
+    box.appendChild(button);
+    var feedback = U.node('p', { class: 'vtn-rec-note', role: 'alert' });
+    feedback.hidden = true;
+    box.appendChild(feedback);
+    host.appendChild(box);
+    button.addEventListener('click', async function () {
+      if (busy.has(rec.id)) return;
+      var step = box.closest('.vtn-rec-step');
+      var area = step || host;
+      var controls = area.querySelectorAll('button:not(:disabled)');
+      busy.add(rec.id);
+      controls.forEach(function (el) { el.disabled = true; });
+      feedback.hidden = true;
+      button.textContent = t('rec.privateSaving');
+      try {
+        var saved = await VTN.api.records.savePrivate(rec.id);
+        VTN.ui.toast(t('rec.privateSaved'), 'success');
+        // Closing this sheet or starting a different recording must not hijack navigation.
+        if (step) {
+          if (step.hidden || !box.isConnected || !overlay.classList.contains('is-open')) return;
+          close();
+        } else if (document.body.getAttribute('data-view') !== 'recording') return;
+        VTN.router.go('recording', { tab: 'done', rec: saved.id });
+      } catch (error) {
+        var auth = error.status === 401 || error.status === 403;
+        feedback.textContent = t(auth ? 'rec.privateAuth' : 'rec.privateFailed');
+        feedback.hidden = false;
+        if (box.isConnected && box.offsetHeight) feedback.scrollIntoView({ block: 'nearest' });
+        else VTN.ui.toast(feedback.textContent, 'error');
+      } finally {
+        busy.delete(rec.id);
+        controls.forEach(function (el) { el.disabled = false; });
+        button.textContent = t('rec.savePrivate');
+      }
+    });
+  }
+
   function uploadCurrent() {
     var rec = VTN.store.records.get(state.recordId);
     if (!rec) {
@@ -14831,13 +14953,15 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
    * 重試入口（我的錄音頁與結果頁共用）。
    */
   function uploadRecord(rec, handlers) {
+    if (busy.has(rec.id)) return;
+    busy.add(rec.id);
     var opts = handlers || {};
     if (!overlay) build();
     showStep('processing');
     setStep(0, 'active');
 
     var blobPromise = opts.blob ? Promise.resolve(opts.blob) : dataUrlToBlob(rec.audioDataURL);
-    blobPromise.then(function (blob) {
+    return blobPromise.then(function (blob) {
       if (!blob) throw Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
       setStep(0, 'done');
       setStep(1, 'active');
@@ -14907,7 +15031,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
         close();
         VTN.router.go('recording', { tab: 'pending' });
       }
-    });
+    }).finally(function () { busy.delete(rec.id); });
   }
 
   function classify(error) {
@@ -14916,7 +15040,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     if (error.status === 404) return 'notFound';
     if (error.status === 413) return 'tooLarge';
     if (error.status === 429) return 'rateLimited';
-    if (error.status === 503) return 'sttUnavailable';
+    if (error.status === 503 && /^STT_UNCONFIGURED\b/.test(error.detail || '')) return 'sttUnavailable';
+    if (error.status === 503) return 'serviceUnavailable';
     if (error.status === 401) return 'unauthorized';
     if (error.offline || error.code === 'NETWORK' || error.code === 'TIMEOUT') return 'network';
     return 'unknown';
@@ -14970,75 +15095,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     });
   }
 
-  function savePrivateWithoutTranscript(rec, handlers) {
-    var opts = handlers || {};
-    if (!rec || (!rec.audioDataURL && !opts.blob)) {
-      var missingErr = Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
-      VTN.ui.toast(t('err.noAudio'), 'error');
-      if (opts.onFail) opts.onFail(missingErr);
-      return Promise.reject(missingErr);
-    }
-    var audioPromise = rec.audioDataURL ? Promise.resolve(rec.audioDataURL) : blobToDataUrl(opts.blob);
-    return audioPromise.then(function (dataUrl) {
-      if (!dataUrl) {
-        throw Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
-      }
-      // 伺服器確認 200 前絕不修改本機草稿，只對記憶體複本發送請求
-      var candidate = Object.assign({}, rec, {
-        audioDataURL: dataUrl,
-        status: 'done',
-        scope: 'private',
-        requestedScope: 'private',
-        mode: 'offline',
-        rawText: rec.rawText || '',
-        formalText: rec.formalText || '',
-        words: Array.isArray(rec.words) ? rec.words : [],
-        qaList: Array.isArray(rec.qaList) ? rec.qaList : [],
-        confidenceSource: 'unavailable',
-        transcriptPending: true,
-        uploadState: 'done',
-        consentRef: rec.consentRef || CFG.consentPolicyVersion
-      });
-      if (rec.title === t('rec.untitledDraft')) {
-        candidate.title = t('rec.untitled');
-      }
-      delete candidate.errorCode;
-      delete candidate.reviewStatus;
-      return VTN.api.records.sync(candidate).then(function (synced) {
-        var confirmed = VTN.store.records.patch(rec.id, {
-          status: 'done',
-          scope: (synced && synced.scope) || 'private',
-          requestedScope: (synced && synced.requestedScope) || 'private',
-          mode: 'offline',
-          rawText: candidate.rawText,
-          formalText: candidate.formalText,
-          words: candidate.words,
-          qaList: candidate.qaList,
-          confidenceSource: 'unavailable',
-          transcriptPending: true,
-          uploadState: 'done',
-          errorCode: null,
-          sync: 'synced',
-          syncError: null,
-          title: candidate.title || rec.title
-        }, { suppressSync: true });
-        U.emit('vtn:store-changed', { type: 'records' });
-        VTN.ui.toast(t('rec.savedPrivateNoStt'), 'success');
-        if (opts.onDone) opts.onDone(confirmed);
-        return confirmed;
-      });
-    }).catch(function (error) {
-      var msgKey = error && error.code === 'NO_AUDIO'
-        ? 'err.noAudio'
-        : (error && (error.status === 401 || error.status === 403)
-          ? 'rec.savePrivateSignIn'
-          : 'rec.savePrivateFailed');
-      VTN.ui.toast(t(msgKey), 'error');
-      if (opts.onFail) opts.onFail(error);
-      throw error;
-    });
-  }
-
   /* =========================================================================
    * 5. 結果畫面
    * ======================================================================= */
@@ -15049,16 +15105,11 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
   function renderSuccess(rec) {
     resetResult();
-    var isPrivateNoStt = !!(rec.transcriptPending && !rec.formalText);
-    var headText = isPrivateNoStt ? t('rec.resultSavedPrivate') : t('rec.resultOk');
-    steps.result.appendChild(headLine('fa-circle-check', headText, 'var(--forest)'));
+    steps.result.appendChild(headLine('fa-circle-check', t('rec.resultOk'), 'var(--forest)'));
 
     var tags = U.node('div', { class: 'vtn-rec-meta-row' });
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: U.fmtTime(rec.durationSec) }));
-    tags.appendChild(U.node('span', {
-      class: 'vtn-rec-pill',
-      text: rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline')
-    }));
+    tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: t('rec.modeOnline') }));
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: t('scope.label', {
       scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey)
     }) }));
@@ -15080,8 +15131,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     if (rec.formalText) {
       steps.result.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       steps.result.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
-    } else if (isPrivateNoStt) {
-      steps.result.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
     if (rec.qaList.length) {
@@ -15132,7 +15181,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
     steps.result.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.assistantNote') }));
     showStep('result');
-    VTN.ui.announce(headText);
+    VTN.ui.announce(t('rec.resultOk'));
   }
 
   function renderPending(rec, code) {
@@ -15147,28 +15196,12 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       text: t('rec.pendingSaved', { time: U.fmtTime(rec.durationSec) })
     }));
 
+    addPrivateSave(steps.result, rec);
     var retry = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--primary', type: 'button' });
     retry.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.retry')) + '</span>';
     retry.addEventListener('click', function () { uploadRecord(rec); });
     steps.result.appendChild(retry);
-
-    if (code === 'sttUnavailable') {
-      var savePrivate = U.node('button', {
-        class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.savePrivateNoStt')
-      });
-      savePrivate.addEventListener('click', function () {
-        savePrivate.disabled = true;
-        savePrivate.textContent = t('rec.savingPrivate');
-        savePrivateWithoutTranscript(rec, { blob: state.blob, onDone: renderSuccess })
-          .catch(function () { /* 失敗保留本機待轉寫紀錄 */ })
-          .then(function () {
-            savePrivate.disabled = false;
-            savePrivate.textContent = t('rec.savePrivateNoStt');
-          });
-      });
-      steps.result.appendChild(savePrivate);
-    }
 
     var go = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.goPending') });
     go.addEventListener('click', function () {
@@ -15268,39 +15301,108 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
   }
 
   /* =========================================================================
-   * 6. 示範故事（離線也可跑完整流程）
+   * 6. 預聽與本機示範共用目前可見的故事庫
    * ======================================================================= */
-  function pickPlayableDemoStory() {
-    if (!VTN.stories) return null;
-    var preferred = VTN.stories.get && VTN.stories.get('YL-001');
-    if (preferred && preferred.audio) return preferred;
-    var list = (VTN.stories.visible && VTN.stories.visible()) || (VTN.stories.all && VTN.stories.all()) || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].audio) return list[i];
-    }
-    return null;
+  var demoProbe = null;
+
+  function cancelDemoProbe() {
+    if (!demoProbe) return;
+    demoProbe.cancel();
+    demoProbe = null;
   }
 
-  function runDemo() {
-    var story = pickPlayableDemoStory();
-    if (!story) { VTN.ui.toast(t('rec.demoMissing'), 'error'); return; }
+  function canPlayDemo(src, probe) {
+    return new Promise(function (resolve) {
+      var audio = new Audio();
+      var timeout = setTimeout(function () { finish(false); }, 5000);
+      function finish(ok) {
+        clearTimeout(timeout);
+        audio.oncanplay = audio.onerror = null;
+        audio.removeAttribute('src');
+        audio.load();
+        resolve(ok);
+      }
+      probe.cancel = function () { finish(false); };
+      audio.oncanplay = function () { finish(true); };
+      audio.onerror = probe.cancel;
+      audio.preload = 'auto';
+      audio.src = src;
+    });
+  }
+
+  function chooseDemo(listenOnly) {
+    cancelDemoProbe();
+    if (overlay && (!overlay.classList.contains('is-open') || steps.prep.hidden)) return Promise.resolve(false);
+    var probe = {};
+    demoProbe = probe;
+    var route = window.location.hash;
+    var candidates = VTN.stories.visible().filter(function (story) {
+      return typeof story.audio === 'string' && story.audio.trim();
+    }).sort(function (a, b) {
+      return Number(b.rolePlayed === true) - Number(a.rolePlayed === true);
+    });
+
+    function next() {
+      if (probe !== demoProbe) return false;
+      var story = candidates.shift();
+      if (!story) {
+        demoProbe = null;
+        VTN.ui.toast(t('rec.demoMissing'), 'error');
+        return false;
+      }
+      var src = story.audio;
+      return canPlayDemo(src, probe).then(function (ok) {
+        if (probe !== demoProbe) return false;
+        if (route !== window.location.hash || (overlay && (!overlay.classList.contains('is-open') || steps.prep.hidden))) {
+          demoProbe = null;
+          return false;
+        }
+        // 探測期間故事可能已被撤回，或使用者已切換帳戶。
+        var catalogue = VTN.stories.visible();
+        function stillVisible(candidate) {
+          return catalogue.find(function (item) {
+            return item.id === candidate.id && item.audio === candidate.audio;
+          });
+        }
+        var visible = stillVisible(story);
+        if (!ok || !visible || visible.audio !== src) {
+          candidates = candidates.filter(stillVisible);
+          return next();
+        }
+        demoProbe = null;
+        // 真實故事只可預聽，絕不複製成示範錄音。
+        if (listenOnly || visible.rolePlayed !== true) {
+          close();
+          // Use the same route as a timestamp link so the player opens and starts once.
+          VTN.router.go('stories', { story: visible.id, t: 0 });
+        } else {
+          saveLocalDemo(visible);
+        }
+        return true;
+      });
+    }
+    return Promise.resolve(next());
+  }
+
+  function runDemo() { return chooseDemo(false); }
+
+  function saveLocalDemo(story) {
     var existing = VTN.store.records.list().filter(function (r) {
-      return r.source === 'demo' && r.storyId === story.id;
+      return r.source === 'demo' && r.sync === 'local' && r.storyId === story.id;
     })[0];
 
     var rec = {
-      id: existing ? existing.id : 'REC-DEMO-' + story.id,
+      id: existing ? existing.id : U.uid('REC-DEMO'),
       createdAt: existing ? existing.createdAt : Date.now(),
       source: 'demo',
       storyId: story.id,
-      title: (VTN.stories && VTN.stories.storyTitle) ? VTN.stories.storyTitle(story) : (story.title || ''),
+      title: VTN.stories.storyTitle ? VTN.stories.storyTitle(story) : story.title,
       status: 'done',
       scope: 'private',
       requestedScope: 'private',
       audioUrl: story.audio,
       durationSec: story.durationSec,
       durationSource: story.durationSource,
-      mime: 'audio/wav',
       rawText: (story.segments || []).map(function (s) { return s.text; }).join(' '),
       formalText: (story.segments || []).map(function (s) { return s.text; }).join(' '),
       words: [],
@@ -15311,11 +15413,10 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       consentRef: story.consentRef || CFG.consentPolicyVersion
     };
     var saved = VTN.store.records.save(rec);
-    VTN.ui.toast(t('rec.demoDone'), 'success');
+    if (!saved.quota || saved.quota.persisted !== false) VTN.ui.toast(t('rec.demoDone'), 'success');
     close();
     VTN.router.go('recording', { tab: 'done' });
     applyQuotaWarning(saved.quota);
-    syncToServer(saved.record);
   }
 
   /* =========================================================================
@@ -15325,8 +15426,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     open: open,
     close: close,
     uploadRecord: uploadRecord,
-    savePrivateWithoutTranscript: savePrivateWithoutTranscript,
-    pickPlayableDemoStory: pickPlayableDemoStory,
+    addPrivateSave: addPrivateSave,
+    isBusy: function (id) { return busy.has(id); },
     renderPending: renderPending,
     normalizeWords: normalizeWords,
     runDemo: runDemo
@@ -15450,6 +15551,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     main.appendChild(U.node('p', { class: 'vtn-rec-card__title', text: rec.title || t('rec.untitled') }));
 
     var meta = [U.fmtDate(rec.createdAt), U.fmtTime(rec.durationSec)];
+    if (VTN.store.records.isAudioOnly(rec)) meta.push(t('rec.noTranscript'));
     meta.push(rec.source === 'demo' ? t('rec.sourceDemo') : t('rec.sourceLive'));
     main.appendChild(U.node('p', { class: 'vtn-rec-card__meta', text: meta.join('　・　') }));
 
@@ -15479,7 +15581,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     else if (state === 'pending') renderPendingBody(rec, body);
     else renderDoneBody(rec, body, options);
 
-    if (VTN.recIcons && !(options && options.reviewOnly)) {
+    if (!VTN.store.records.isAudioOnly(rec) && VTN.recIcons && !(options && options.reviewOnly)) {
       body.appendChild(VTN.recIcons.build(rec.iconKey, function (key) {
         VTN.store.records.patch(rec.id, { iconKey: key });
         VTN.ui.toast(t('rec.iconSaved'), 'success');
@@ -15509,12 +15611,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     return audio;
   }
 
-  function isSttUnavailable(rec) {
-    if (rec && rec.errorCode === 'sttUnavailable') return true;
-    var ai = VTN.api && VTN.api.aiState ? VTN.api.aiState() : null;
-    return !!(ai && ai.data && !ai.data.stt_ready);
-  }
-
   function renderDraftBody(rec, body) {
     body.appendChild(U.node('p', { class: 'vtn-rec-desc', text: t('rec.draftBody') }));
     var audio = audioNode(rec);
@@ -15522,20 +15618,13 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     else body.appendChild(U.node('p', { class: 'vtn-rec-missing-audio', text: t('rec.audioDropped') }));
 
     var actions = U.node('div', { class: 'vtn-rec-card__actions' });
+    VTN.recorder.addPrivateSave(body, rec);
     var upload = U.node('button', { class: 'vtn-rec-card__retry', type: 'button', text: t('rec.upload') });
     upload.addEventListener('click', function () { retryUpload(rec, upload); });
     upload.disabled = !audioSource(rec);
-    actions.appendChild(upload);
-    if (isSttUnavailable(rec)) {
-      var savePrivate = U.node('button', {
-        class: 'vtn-rec-card__remove', type: 'button', text: t('rec.savePrivateNoStt')
-      });
-      savePrivate.disabled = !audioSource(rec);
-      savePrivate.addEventListener('click', function () { savePrivateRecord(rec, savePrivate); });
-      actions.appendChild(savePrivate);
-    }
     var remove = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('rec.deleteDraft') });
     remove.addEventListener('click', function () { removeRecord(rec); });
+    actions.appendChild(upload);
     actions.appendChild(remove);
     body.appendChild(actions);
   }
@@ -15552,31 +15641,20 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     else body.appendChild(U.node('p', { class: 'vtn-rec-missing-audio', text: t('rec.audioDropped') }));
 
     var actions = U.node('div', { class: 'vtn-rec-card__actions' });
+    VTN.recorder.addPrivateSave(body, rec);
     var retry = U.node('button', { class: 'vtn-rec-card__retry', type: 'button', text: t('rec.retry') });
     retry.disabled = !audioSource(rec);
     retry.addEventListener('click', function () { retryUpload(rec, retry); });
-    actions.appendChild(retry);
-    if (isSttUnavailable(rec)) {
-      var savePrivate = U.node('button', {
-        class: 'vtn-rec-card__remove', type: 'button', text: t('rec.savePrivateNoStt')
-      });
-      savePrivate.disabled = !audioSource(rec);
-      savePrivate.addEventListener('click', function () { savePrivateRecord(rec, savePrivate); });
-      actions.appendChild(savePrivate);
-    }
     var remove = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('common.delete') });
     remove.addEventListener('click', function () { removeRecord(rec); });
+    actions.appendChild(retry);
     actions.appendChild(remove);
     body.appendChild(actions);
   }
 
-  function hasTranscript(rec) {
-    return !!(rec && (String(rec.formalText || '').trim() || String(rec.rawText || '').trim()));
-  }
-
   function openSubmission(rec) {
-    if (!hasTranscript(rec)) {
-      VTN.ui.toast(t('rec.noTranscriptNote'), 'error');
+    if (VTN.store.records.isAudioOnly(rec) || !VTN.store.records.hasTranscript(rec)) {
+      VTN.ui.toast(t('rec.privateId', { id: rec.id }), 'error');
       return null;
     }
     var body = U.node('div');
@@ -15682,11 +15760,13 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
   function renderDoneBody(rec, body, options) {
     var reviewOnly = !!(options && options.reviewOnly);
+    var audioOnly = VTN.store.records.isAudioOnly(rec);
+    var canSubmit = !audioOnly && VTN.store.records.hasTranscript(rec);
     var tags = U.node('div', { class: 'vtn-rec-card__tags' });
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: rec.source === 'demo' ? t('rec.sourceDemo') : t('rec.sourceLive') }));
     tags.appendChild(U.node('span', {
       class: 'vtn-rec-pill' + (rec.mode === 'online' ? '' : ' vtn-rec-pill--gold'),
-      text: rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline')
+      text: audioOnly ? t('rec.noTranscript') : (rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline'))
     }));
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: U.fmtTime(rec.durationSec) }));
     tags.appendChild(U.node('span', {
@@ -15694,7 +15774,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       text: t('scope.label', { scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey) })
     }));
     if (rec.rolePlayed) tags.appendChild(U.node('span', { class: 'vtn-rec-pill vtn-rec-pill--gold', text: t('story.rolePlayed') }));
-    if (rec.reviewStatus && !(rec.reviewStatus === 'ready' && !hasTranscript(rec))
+    if (rec.reviewStatus && !(rec.reviewStatus === 'ready' && !canSubmit)
         && t('review.status.' + rec.reviewStatus) !== 'review.status.' + rec.reviewStatus) {
       tags.appendChild(U.node('span', {
         class: 'vtn-rec-pill',
@@ -15703,9 +15783,11 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     }
     body.appendChild(tags);
 
-    if (rec.audioDataURL) {
+    if (!canSubmit) {
+      body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.privateId', { id: rec.id }) }));
+    } else if (rec.audioDataURL && rec.sync !== 'synced') {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.audioLocalNote') }));
-    } else if (rec.audioDropped) {
+    } else if (rec.audioDropped && !rec.audioUrl) {
       body.appendChild(U.node('p', { class: 'vtn-rec-missing-audio', text: t('rec.audioDropped') }));
     }
 
@@ -15715,8 +15797,6 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     if (rec.formalText) {
       body.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       body.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
-    } else if (!hasTranscript(rec)) {
-      body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
     if (rec.versions && rec.versions.length) {
@@ -15760,7 +15840,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       if (rec.confidenceSource !== 'provider') {
         body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.confidenceUnavailable') }));
       }
-    } else {
+    } else if (!audioOnly) {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noWords') }));
     }
 
@@ -15773,7 +15853,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       });
       var exportBtn = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('export.one') });
       exportBtn.addEventListener('click', function () { exportRecord(rec); });
-      actions.appendChild(scopeBtn);
+      if (!audioOnly) actions.appendChild(scopeBtn);
       actions.appendChild(exportBtn);
       body.appendChild(actions);
 
@@ -15782,12 +15862,12 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       correct.addEventListener('click', function () { if (VTN.account) VTN.account.openCorrection(rec); });
       var withdraw = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('story.withdraw') });
       withdraw.addEventListener('click', function () { if (VTN.account) VTN.account.openWithdraw(rec, { kind: 'record' }); });
-      actions2.appendChild(correct);
-      actions2.appendChild(withdraw);
-      body.appendChild(actions2);
+      if (!audioOnly) actions2.appendChild(correct);
+      if (rec.reviewStatus !== 'withdrawn') actions2.appendChild(withdraw);
+      if (actions2.childElementCount) body.appendChild(actions2);
     }
 
-    if (!reviewOnly && hasTranscript(rec) && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
+    if (!reviewOnly && canSubmit && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
       var reviewActions = U.node('div', { class: 'vtn-rec-card__actions' });
       var submit = U.node('button', {
         class: 'vtn-rec-card__retry', type: 'button', text: t('review.submit')
@@ -15824,19 +15904,8 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
   /* =========================================================================
    * 3. 操作
    * ======================================================================= */
-  function savePrivateRecord(rec, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = t('rec.savingPrivate'); }
-    VTN.recorder.savePrivateWithoutTranscript(rec, {
-      onDone: function () {
-        showTab('done');
-        renderAll();
-      }
-    }).catch(function () {
-      if (btn) { btn.disabled = false; btn.textContent = t('rec.savePrivateNoStt'); }
-    });
-  }
-
   function retryUpload(rec, btn) {
+    if (VTN.recorder.isBusy(rec.id)) return;
     if (btn) { btn.disabled = true; btn.textContent = t('rec.uploading'); }
     VTN.recorder.uploadRecord(rec, {
       onDone: function (updated) {
@@ -15860,7 +15929,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       cancelLabelKey: 'common.cancel',
       danger: true
     }).then(function (ok) {
-      if (!ok) return;
+      if (!ok || VTN.recorder.isBusy(rec.id)) return;
       function removeLocal() {
         VTN.store.records.remove(rec.id);
         VTN.store.audit.log('record.delete', { id: rec.id, synced: rec.sync === 'synced' });
@@ -16030,6 +16099,16 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     renderAll();
     loadReviewerQueue();
     var onStore = function () { renderAll(); loadReviewerQueue(); };
+    var sttReady;
+    U.on('vtn:health', function (event) {
+      var ready = event.detail && event.detail.stt_ready;
+      if (ready === sttReady) return;
+      sttReady = ready;
+      // Health changes only affect the save choice. Don't interrupt a playing recording.
+      var records = VTN.store.records.list();
+      renderList('recListDrafts', 'emptyDrafts', records.filter(function (r) { return r.status === 'draft'; }), 'draft');
+      renderList('recListPending', 'emptyPending', records.filter(function (r) { return r.status === 'pending'; }), 'pending');
+    });
     U.on('vtn:store-changed', onStore);
     U.on('vtn:session-changed', onStore);
     window.addEventListener('storage', function (event) {
@@ -17677,7 +17756,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
   }
 
   function ownItems() {
-    var records = VTN.store.records.list().filter(function (rec) { return rec.status === 'done'; });
+    var records = VTN.store.records.list().filter(function (rec) { return rec.status === 'done' && !VTN.store.records.isAudioOnly(rec); });
     return records.concat(VTN.stories.visible());
   }
 
@@ -17728,20 +17807,21 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
   function refreshOIDC() {
     return VTN.api.auth.oidcStatus().then(function (status) {
-      if (!status || status.enabled !== true) return;
+      if (!status || status.enabled !== true) return status;
       var previous = VTN.store.session();
       var session = status.session;
       if (!session) {
         if (previous) VTN.store.clearSession();
         renderMe();
-        return;
+        return status;
       }
       if (previous && previous.ownerId === session.ownerId && previous.expiresAt === session.expiresAt
-          && previous.email === session.email && previous.role === session.role) return;
+          && previous.email === session.email && previous.role === session.role) return status;
       VTN.store.setSession(session);
       if (!previous) VTN.store.records.migrate(session.ownerId);
       renderMe();
       if (VTN.recordings) VTN.recordings.renderAll();
+      return status;
     }).catch(function () { /* The signed cookie remains the authority. */ });
   }
 
@@ -18920,7 +19000,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
 
   function syncPendingRecords() {
     var pending = VTN.store.records.list().filter(function (rec) {
-      return rec.sync === 'failed' && rec.status === 'done';
+      return rec.source !== 'demo' && rec.sync === 'failed' && rec.status === 'done';
     }).slice(0, 2);
     pending.forEach(function (rec) {
       VTN.api.records.sync(rec).then(function () {
@@ -18956,14 +19036,29 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
     return keys.some(function (key) { return !SYNC_ONLY_KEYS[key]; });
   }
 
-  function checkHealth(force) {
-    return Promise.all([VTN.account.refreshOIDC(), VTN.api.health(force)]).then(function (results) {
+  function hasRecordSession(status) {
+    var current = VTN.store.session();
+    if (!status || !current || (current.role !== 'member' && current.role !== 'admin')) return false;
+    if (status.enabled === false) return !current.oidc && !!current.token && current.token !== 'local-demo';
+    var verified = status.session;
+    return status.enabled === true && verified && verified.oidc && current.oidc &&
+      verified.ownerId === current.ownerId && verified.role === current.role && verified.expiresAt === current.expiresAt;
+  }
+
+  function checkHealth(force, initial) {
+    // Restore a verified account's list even if the independent health check times out.
+    var auth = VTN.account.refreshOIDC().then(function (status) {
+      if (initial && hasRecordSession(status) && status.enabled) pullRemoteRecords();
+      return status;
+    });
+    return Promise.all([auth, VTN.api.health(force)]).then(function (results) {
+      var status = results[0];
       var data = results[1];
       VTN.ui.renderStatus();
       if (VTN.assistant) VTN.assistant.refresh();
-      if (data && data.storage_ready) {
+      if (data && data.storage_ready && hasRecordSession(status)) {
         syncPendingRecords();
-        pullRemoteRecords();
+        if (!initial || !status.enabled) pullRemoteRecords();
       }
       return data;
     }).catch(function () {
@@ -18996,7 +19091,7 @@ window.VTN_WAVEFORMS = {"staging-sample-market":[0.997,1.0,0.998,0.997,1.0,0.998
       VTN.map.init();
       if (VTN.onboard) VTN.onboard.init();
 
-      checkHealth(true);
+      checkHealth(true, true);
       startHealthLoop();
 
       window.addEventListener('online', function () {

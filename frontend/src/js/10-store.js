@@ -155,7 +155,8 @@
     }
 
     /* 第一階段：由最舊開始丟棄音訊本體，保留逐字稿 */
-    var byAge = list.slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+    // Unsynced drafts may be the only copy, including during a server save.
+    var byAge = list.filter(function (r) { return r.status === 'done'; }).sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
     for (var i = 0; i < byAge.length && json.length > VTN.config.storageLimitChars; i++) {
       var rec = byAge[i];
       if (!rec.audioDataURL || rec.id === protectId) continue;
@@ -179,9 +180,9 @@
 
     var ok = rawSet(K.records, json);
     if (!ok) {
-      /* 最後手段：把音訊全部移出持久層，避免整批寫入失敗 */
+      /* 最後手段：移除已完成錄音的音訊，保留草稿與待轉寫內容 */
       list.forEach(function (r) {
-        if (r.id !== protectId && r.audioDataURL) {
+        if (r.status === 'done' && r.id !== protectId && r.audioDataURL) {
           r.audioDataURL = null;
           r.audioDropped = true;
           evicted.push({ id: r.id, title: r.title || '', kind: 'audio' });
@@ -224,6 +225,15 @@
     out.iconKey = RECORD_ICON_KEYS.indexOf(out.iconKey) === -1 ? null : out.iconKey;
     if (out.sync === 'synced' && out.syncAt) out.syncAt = Number(out.syncAt);
     return out;
+  }
+
+  function hasTranscript(rec) {
+    return !!(rec && (String(rec.formalText || '').trim() || String(rec.rawText || '').trim()));
+  }
+
+  // The first Option A clients saved these as offline + transcriptPending.
+  function isAudioOnly(rec) {
+    return !!rec && (rec.mode === 'audio-only' || (rec.transcriptPending === true && !hasTranscript(rec)));
   }
 
   function deriveTitle(rec) {
@@ -358,6 +368,13 @@
         changed++;
         return;
       }
+      // Never replace a working draft with a partial or unrelated list response.
+      if (local.status !== 'done' && local.audioDataURL &&
+          (remote.owner !== local.owner || remote.status !== 'done' || remote.scope !== 'private' ||
+           remote.requestedScope !== 'private' || remote.reviewStatus !== 'ready' ||
+           !isAudioOnly(remote) || hasTranscript(remote) ||
+           (remote.mode === 'audio-only' && remote.transcriptionStatus !== 'unavailable') ||
+           String(remote.audioUrl || '').split('?')[0] !== '/api/records/' + local.id + '/audio')) return;
       if ((remote.updatedAt || 0) >= (local.updatedAt || 0)) {
         var merged = Object.assign({}, local, remote, { sync: 'synced' });
         if (local.audioDataURL) merged.audioDataURL = local.audioDataURL;
@@ -393,6 +410,7 @@
 
   function scopeOf(item) {
     if (!item) return prefs.scope || 'private';
+    if (isAudioOnly(item)) return 'private';
     if (scopeOverrides[item.id]) return scopeOverrides[item.id];
     if (VTN.SCOPES.indexOf(item.scope) !== -1) return item.scope;
     return prefs.scope || 'private';
@@ -400,6 +418,7 @@
 
   function setScope(item, scope, options) {
     if (VTN.SCOPES.indexOf(scope) === -1) return null;
+    if (isAudioOnly(item)) return null;
     var previous = scopeOf(item);
     scopeOverrides[item.id] = scope;
     rawSet(K.scopes, JSON.stringify(scopeOverrides));
@@ -728,6 +747,8 @@
     /* 錄音 */
     records: {
       list: listRecords,
+      hasTranscript: hasTranscript,
+      isAudioOnly: isAudioOnly,
       all: allRecordsRaw,
       get: getRecord,
       save: saveRecord,

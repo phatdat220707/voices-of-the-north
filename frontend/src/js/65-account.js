@@ -27,7 +27,7 @@
   }
 
   function ownItems() {
-    var records = VTN.store.records.list().filter(function (rec) { return rec.status === 'done'; });
+    var records = VTN.store.records.list().filter(function (rec) { return rec.status === 'done' && !VTN.store.records.isAudioOnly(rec); });
     return records.concat(VTN.stories.visible());
   }
 
@@ -78,20 +78,21 @@
 
   function refreshOIDC() {
     return VTN.api.auth.oidcStatus().then(function (status) {
-      if (!status || status.enabled !== true) return;
+      if (!status || status.enabled !== true) return status;
       var previous = VTN.store.session();
       var session = status.session;
       if (!session) {
         if (previous) VTN.store.clearSession();
         renderMe();
-        return;
+        return status;
       }
       if (previous && previous.ownerId === session.ownerId && previous.expiresAt === session.expiresAt
-          && previous.email === session.email && previous.role === session.role) return;
+          && previous.email === session.email && previous.role === session.role) return status;
       VTN.store.setSession(session);
       if (!previous) VTN.store.records.migrate(session.ownerId);
       renderMe();
       if (VTN.recordings) VTN.recordings.renderAll();
+      return status;
     }).catch(function () { /* The signed cookie remains the authority. */ });
   }
 

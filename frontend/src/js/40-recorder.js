@@ -8,7 +8,7 @@
  *
  * 誠實文案（第 12、20 項）：
  *   同意書講明「先存本機、上傳才會離開裝置、測試伺服器可能暫存、可實體刪除」，
- *   並附版本號 CONSENT-2026-11-v2；唔會再寫「非永久儲存、可隨時撤回」而實際做唔到。
+ *   並附目前的同意書版本號；唔會再寫「非永久儲存、可隨時撤回」而實際做唔到。
  * ========================================================================== */
 
 (function () {
@@ -155,13 +155,7 @@
     var listenBtn = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button' });
     listenBtn.innerHTML = '<i class="fa-solid fa-headphones" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.listenDemo')) + '</span>';
-    listenBtn.addEventListener('click', function () {
-      var story = pickPlayableDemoStory();
-      if (!story) { VTN.ui.toast(t('rec.demoMissing'), 'error'); return; }
-      close();
-      VTN.router.go('stories', { story: story.id });
-      setTimeout(function () { VTN.audio.playStory(story.id, 0); }, 260);
-    });
+    listenBtn.addEventListener('click', function () { chooseDemo(true); });
     steps.prep.appendChild(listenBtn);
 
     var demoBtn = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--gold', type: 'button' });
@@ -238,6 +232,8 @@
     metaRow.appendChild(state.durPill);
     steps.review.appendChild(metaRow);
 
+    state.privateHost = U.node('div');
+    steps.review.appendChild(state.privateHost);
     steps.review.appendChild(buildAttachBlock());
     state.iconHost = U.node('div', { class: 'vtn-rec-icons-host' });
     steps.review.appendChild(state.iconHost);
@@ -247,28 +243,6 @@
       U.escapeHtml(t('rec.upload')) + '</span>';
     state.uploadBtn.addEventListener('click', uploadCurrent);
     steps.review.appendChild(state.uploadBtn);
-
-    state.savePrivateBtn = U.node('button', {
-      class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', hidden: 'hidden',
-      text: t('rec.savePrivateNoStt')
-    });
-    state.savePrivateBtn.addEventListener('click', function () {
-      var rec = VTN.store.records.get(state.recordId);
-      if (!rec) {
-        VTN.ui.toast(t('rec.draftMissing'), 'error');
-        showStep('prep');
-        return;
-      }
-      state.savePrivateBtn.disabled = true;
-      state.savePrivateBtn.textContent = t('rec.savingPrivate');
-      savePrivateWithoutTranscript(rec, { blob: state.blob, onDone: renderSuccess })
-        .catch(function () { /* 失敗保留草稿，toast 已顯示 */ })
-        .then(function () {
-          state.savePrivateBtn.disabled = false;
-          state.savePrivateBtn.textContent = t('rec.savePrivateNoStt');
-        });
-    });
-    steps.review.appendChild(state.savePrivateBtn);
 
     var rerecord = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.rerecord') });
     rerecord.addEventListener('click', function () {
@@ -361,6 +335,7 @@
    * 2. 開關與步驟
    * ======================================================================= */
   function showStep(name) {
+    cancelDemoProbe();
     Object.keys(steps).forEach(function (key) { steps[key].hidden = key !== name; });
     var first = steps[name].querySelector('button, select, input');
     if (first) setTimeout(function () { first.focus(); }, 40);
@@ -379,6 +354,7 @@
   }
 
   function close() {
+    cancelDemoProbe();
     if (!overlay) return;
     overlay.classList.remove('is-open');
     overlay.setAttribute('aria-hidden', 'true');
@@ -408,11 +384,6 @@
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
-  function updatePrivateSaveVisibility() {
-    if (!state.savePrivateBtn) return;
-    state.savePrivateBtn.hidden = !(state.health.checked && !state.health.stt);
-  }
-
   function checkHealth() {
     setPill('checking', '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.checking')) + '</span>');
@@ -420,18 +391,21 @@
       state.health.checked = true;
       state.health.stt = !!data.stt_ready;
       state.health.reason = data.stt_reason || '';
+      if (state.recordId && !steps.review.hidden && !busy.has(state.recordId)) {
+        state.privateHost.textContent = '';
+        var draft = VTN.store.records.get(state.recordId);
+        if (draft) addPrivateSave(state.privateHost, draft);
+      }
       if (state.health.stt) setPill('online',
         '<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>' + U.escapeHtml(t('rec.online')) + '</span>');
       else setPill('offline',
         '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>' + U.escapeHtml(t('rec.offline')) + '</span>');
-      updatePrivateSaveVisibility();
       VTN.ui.renderStatus();
     }).catch(function () {
       state.health.checked = true;
       state.health.stt = false;
       setPill('offline', '<i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i><span>' +
         U.escapeHtml(t('rec.serverDown')) + '</span>');
-      updatePrivateSaveVisibility();
       VTN.ui.renderStatus();
     });
   }
@@ -593,6 +567,8 @@
       note.textContent = t('rec.draftSaved', { time: U.fmtTime(state.duration) });
     }
     applyQuotaWarning(saved.quota);
+    state.privateHost.textContent = '';
+    addPrivateSave(state.privateHost, saved.record);
     if (state.iconHost) {
       var recordId = saved && saved.record ? saved.record.id : state.recordId;
       var chosen = saved && saved.record ? saved.record.iconKey : null;
@@ -601,7 +577,6 @@
         VTN.store.records.patch(recordId, { iconKey: key });
       }));
     }
-    updatePrivateSaveVisibility();
     showStep('review');
   }
 
@@ -620,6 +595,56 @@
   /* =========================================================================
    * 4. 上傳
    * ======================================================================= */
+  // One operation per recording, including retries from the recordings list.
+  var busy = new Set();
+
+  function addPrivateSave(host, rec) {
+    var health = VTN.api.cachedHealth();
+    if (rec.errorCode !== 'sttUnavailable' && !(health && health.stt_ready === false)) return;
+    if (!VTN.api.records.canSavePrivate(rec)) return;
+
+    var box = U.node('div', { class: 'vtn-audio-only' });
+    box.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.privateHint') }));
+    var button = U.node('button', {
+      type: 'button', class: 'vtn-rec-btn vtn-rec-btn--primary', text: t('rec.savePrivate')
+    });
+    box.appendChild(button);
+    var feedback = U.node('p', { class: 'vtn-rec-note', role: 'alert' });
+    feedback.hidden = true;
+    box.appendChild(feedback);
+    host.appendChild(box);
+    button.addEventListener('click', async function () {
+      if (busy.has(rec.id)) return;
+      var step = box.closest('.vtn-rec-step');
+      var area = step || host;
+      var controls = area.querySelectorAll('button:not(:disabled)');
+      busy.add(rec.id);
+      controls.forEach(function (el) { el.disabled = true; });
+      feedback.hidden = true;
+      button.textContent = t('rec.privateSaving');
+      try {
+        var saved = await VTN.api.records.savePrivate(rec.id);
+        VTN.ui.toast(t('rec.privateSaved'), 'success');
+        // Closing this sheet or starting a different recording must not hijack navigation.
+        if (step) {
+          if (step.hidden || !box.isConnected || !overlay.classList.contains('is-open')) return;
+          close();
+        } else if (document.body.getAttribute('data-view') !== 'recording') return;
+        VTN.router.go('recording', { tab: 'done', rec: saved.id });
+      } catch (error) {
+        var auth = error.status === 401 || error.status === 403;
+        feedback.textContent = t(auth ? 'rec.privateAuth' : 'rec.privateFailed');
+        feedback.hidden = false;
+        if (box.isConnected && box.offsetHeight) feedback.scrollIntoView({ block: 'nearest' });
+        else VTN.ui.toast(feedback.textContent, 'error');
+      } finally {
+        busy.delete(rec.id);
+        controls.forEach(function (el) { el.disabled = false; });
+        button.textContent = t('rec.savePrivate');
+      }
+    });
+  }
+
   function uploadCurrent() {
     var rec = VTN.store.records.get(state.recordId);
     if (!rec) {
@@ -634,13 +659,15 @@
    * 重試入口（我的錄音頁與結果頁共用）。
    */
   function uploadRecord(rec, handlers) {
+    if (busy.has(rec.id)) return;
+    busy.add(rec.id);
     var opts = handlers || {};
     if (!overlay) build();
     showStep('processing');
     setStep(0, 'active');
 
     var blobPromise = opts.blob ? Promise.resolve(opts.blob) : dataUrlToBlob(rec.audioDataURL);
-    blobPromise.then(function (blob) {
+    return blobPromise.then(function (blob) {
       if (!blob) throw Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
       setStep(0, 'done');
       setStep(1, 'active');
@@ -710,7 +737,7 @@
         close();
         VTN.router.go('recording', { tab: 'pending' });
       }
-    });
+    }).finally(function () { busy.delete(rec.id); });
   }
 
   function classify(error) {
@@ -719,7 +746,8 @@
     if (error.status === 404) return 'notFound';
     if (error.status === 413) return 'tooLarge';
     if (error.status === 429) return 'rateLimited';
-    if (error.status === 503) return 'sttUnavailable';
+    if (error.status === 503 && /^STT_UNCONFIGURED\b/.test(error.detail || '')) return 'sttUnavailable';
+    if (error.status === 503) return 'serviceUnavailable';
     if (error.status === 401) return 'unauthorized';
     if (error.offline || error.code === 'NETWORK' || error.code === 'TIMEOUT') return 'network';
     return 'unknown';
@@ -773,75 +801,6 @@
     });
   }
 
-  function savePrivateWithoutTranscript(rec, handlers) {
-    var opts = handlers || {};
-    if (!rec || (!rec.audioDataURL && !opts.blob)) {
-      var missingErr = Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
-      VTN.ui.toast(t('err.noAudio'), 'error');
-      if (opts.onFail) opts.onFail(missingErr);
-      return Promise.reject(missingErr);
-    }
-    var audioPromise = rec.audioDataURL ? Promise.resolve(rec.audioDataURL) : blobToDataUrl(opts.blob);
-    return audioPromise.then(function (dataUrl) {
-      if (!dataUrl) {
-        throw Object.assign(new Error('no-audio'), { code: 'NO_AUDIO' });
-      }
-      // 伺服器確認 200 前絕不修改本機草稿，只對記憶體複本發送請求
-      var candidate = Object.assign({}, rec, {
-        audioDataURL: dataUrl,
-        status: 'done',
-        scope: 'private',
-        requestedScope: 'private',
-        mode: 'offline',
-        rawText: rec.rawText || '',
-        formalText: rec.formalText || '',
-        words: Array.isArray(rec.words) ? rec.words : [],
-        qaList: Array.isArray(rec.qaList) ? rec.qaList : [],
-        confidenceSource: 'unavailable',
-        transcriptPending: true,
-        uploadState: 'done',
-        consentRef: rec.consentRef || CFG.consentPolicyVersion
-      });
-      if (rec.title === t('rec.untitledDraft')) {
-        candidate.title = t('rec.untitled');
-      }
-      delete candidate.errorCode;
-      delete candidate.reviewStatus;
-      return VTN.api.records.sync(candidate).then(function (synced) {
-        var confirmed = VTN.store.records.patch(rec.id, {
-          status: 'done',
-          scope: (synced && synced.scope) || 'private',
-          requestedScope: (synced && synced.requestedScope) || 'private',
-          mode: 'offline',
-          rawText: candidate.rawText,
-          formalText: candidate.formalText,
-          words: candidate.words,
-          qaList: candidate.qaList,
-          confidenceSource: 'unavailable',
-          transcriptPending: true,
-          uploadState: 'done',
-          errorCode: null,
-          sync: 'synced',
-          syncError: null,
-          title: candidate.title || rec.title
-        }, { suppressSync: true });
-        U.emit('vtn:store-changed', { type: 'records' });
-        VTN.ui.toast(t('rec.savedPrivateNoStt'), 'success');
-        if (opts.onDone) opts.onDone(confirmed);
-        return confirmed;
-      });
-    }).catch(function (error) {
-      var msgKey = error && error.code === 'NO_AUDIO'
-        ? 'err.noAudio'
-        : (error && (error.status === 401 || error.status === 403)
-          ? 'rec.savePrivateSignIn'
-          : 'rec.savePrivateFailed');
-      VTN.ui.toast(t(msgKey), 'error');
-      if (opts.onFail) opts.onFail(error);
-      throw error;
-    });
-  }
-
   /* =========================================================================
    * 5. 結果畫面
    * ======================================================================= */
@@ -852,16 +811,11 @@
 
   function renderSuccess(rec) {
     resetResult();
-    var isPrivateNoStt = !!(rec.transcriptPending && !rec.formalText);
-    var headText = isPrivateNoStt ? t('rec.resultSavedPrivate') : t('rec.resultOk');
-    steps.result.appendChild(headLine('fa-circle-check', headText, 'var(--forest)'));
+    steps.result.appendChild(headLine('fa-circle-check', t('rec.resultOk'), 'var(--forest)'));
 
     var tags = U.node('div', { class: 'vtn-rec-meta-row' });
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: U.fmtTime(rec.durationSec) }));
-    tags.appendChild(U.node('span', {
-      class: 'vtn-rec-pill',
-      text: rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline')
-    }));
+    tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: t('rec.modeOnline') }));
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: t('scope.label', {
       scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey)
     }) }));
@@ -883,8 +837,6 @@
     if (rec.formalText) {
       steps.result.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       steps.result.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
-    } else if (isPrivateNoStt) {
-      steps.result.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
     if (rec.qaList.length) {
@@ -935,7 +887,7 @@
 
     steps.result.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.assistantNote') }));
     showStep('result');
-    VTN.ui.announce(headText);
+    VTN.ui.announce(t('rec.resultOk'));
   }
 
   function renderPending(rec, code) {
@@ -950,28 +902,12 @@
       text: t('rec.pendingSaved', { time: U.fmtTime(rec.durationSec) })
     }));
 
+    addPrivateSave(steps.result, rec);
     var retry = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--primary', type: 'button' });
     retry.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>' +
       U.escapeHtml(t('rec.retry')) + '</span>';
     retry.addEventListener('click', function () { uploadRecord(rec); });
     steps.result.appendChild(retry);
-
-    if (code === 'sttUnavailable') {
-      var savePrivate = U.node('button', {
-        class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.savePrivateNoStt')
-      });
-      savePrivate.addEventListener('click', function () {
-        savePrivate.disabled = true;
-        savePrivate.textContent = t('rec.savingPrivate');
-        savePrivateWithoutTranscript(rec, { blob: state.blob, onDone: renderSuccess })
-          .catch(function () { /* 失敗保留本機待轉寫紀錄 */ })
-          .then(function () {
-            savePrivate.disabled = false;
-            savePrivate.textContent = t('rec.savePrivateNoStt');
-          });
-      });
-      steps.result.appendChild(savePrivate);
-    }
 
     var go = U.node('button', { class: 'vtn-rec-btn vtn-rec-btn--ghost', type: 'button', text: t('rec.goPending') });
     go.addEventListener('click', function () {
@@ -1071,39 +1007,108 @@
   }
 
   /* =========================================================================
-   * 6. 示範故事（離線也可跑完整流程）
+   * 6. 預聽與本機示範共用目前可見的故事庫
    * ======================================================================= */
-  function pickPlayableDemoStory() {
-    if (!VTN.stories) return null;
-    var preferred = VTN.stories.get && VTN.stories.get('YL-001');
-    if (preferred && preferred.audio) return preferred;
-    var list = (VTN.stories.visible && VTN.stories.visible()) || (VTN.stories.all && VTN.stories.all()) || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].audio) return list[i];
-    }
-    return null;
+  var demoProbe = null;
+
+  function cancelDemoProbe() {
+    if (!demoProbe) return;
+    demoProbe.cancel();
+    demoProbe = null;
   }
 
-  function runDemo() {
-    var story = pickPlayableDemoStory();
-    if (!story) { VTN.ui.toast(t('rec.demoMissing'), 'error'); return; }
+  function canPlayDemo(src, probe) {
+    return new Promise(function (resolve) {
+      var audio = new Audio();
+      var timeout = setTimeout(function () { finish(false); }, 5000);
+      function finish(ok) {
+        clearTimeout(timeout);
+        audio.oncanplay = audio.onerror = null;
+        audio.removeAttribute('src');
+        audio.load();
+        resolve(ok);
+      }
+      probe.cancel = function () { finish(false); };
+      audio.oncanplay = function () { finish(true); };
+      audio.onerror = probe.cancel;
+      audio.preload = 'auto';
+      audio.src = src;
+    });
+  }
+
+  function chooseDemo(listenOnly) {
+    cancelDemoProbe();
+    if (overlay && (!overlay.classList.contains('is-open') || steps.prep.hidden)) return Promise.resolve(false);
+    var probe = {};
+    demoProbe = probe;
+    var route = window.location.hash;
+    var candidates = VTN.stories.visible().filter(function (story) {
+      return typeof story.audio === 'string' && story.audio.trim();
+    }).sort(function (a, b) {
+      return Number(b.rolePlayed === true) - Number(a.rolePlayed === true);
+    });
+
+    function next() {
+      if (probe !== demoProbe) return false;
+      var story = candidates.shift();
+      if (!story) {
+        demoProbe = null;
+        VTN.ui.toast(t('rec.demoMissing'), 'error');
+        return false;
+      }
+      var src = story.audio;
+      return canPlayDemo(src, probe).then(function (ok) {
+        if (probe !== demoProbe) return false;
+        if (route !== window.location.hash || (overlay && (!overlay.classList.contains('is-open') || steps.prep.hidden))) {
+          demoProbe = null;
+          return false;
+        }
+        // 探測期間故事可能已被撤回，或使用者已切換帳戶。
+        var catalogue = VTN.stories.visible();
+        function stillVisible(candidate) {
+          return catalogue.find(function (item) {
+            return item.id === candidate.id && item.audio === candidate.audio;
+          });
+        }
+        var visible = stillVisible(story);
+        if (!ok || !visible || visible.audio !== src) {
+          candidates = candidates.filter(stillVisible);
+          return next();
+        }
+        demoProbe = null;
+        // 真實故事只可預聽，絕不複製成示範錄音。
+        if (listenOnly || visible.rolePlayed !== true) {
+          close();
+          // Use the same route as a timestamp link so the player opens and starts once.
+          VTN.router.go('stories', { story: visible.id, t: 0 });
+        } else {
+          saveLocalDemo(visible);
+        }
+        return true;
+      });
+    }
+    return Promise.resolve(next());
+  }
+
+  function runDemo() { return chooseDemo(false); }
+
+  function saveLocalDemo(story) {
     var existing = VTN.store.records.list().filter(function (r) {
-      return r.source === 'demo' && r.storyId === story.id;
+      return r.source === 'demo' && r.sync === 'local' && r.storyId === story.id;
     })[0];
 
     var rec = {
-      id: existing ? existing.id : 'REC-DEMO-' + story.id,
+      id: existing ? existing.id : U.uid('REC-DEMO'),
       createdAt: existing ? existing.createdAt : Date.now(),
       source: 'demo',
       storyId: story.id,
-      title: (VTN.stories && VTN.stories.storyTitle) ? VTN.stories.storyTitle(story) : (story.title || ''),
+      title: VTN.stories.storyTitle ? VTN.stories.storyTitle(story) : story.title,
       status: 'done',
       scope: 'private',
       requestedScope: 'private',
       audioUrl: story.audio,
       durationSec: story.durationSec,
       durationSource: story.durationSource,
-      mime: 'audio/wav',
       rawText: (story.segments || []).map(function (s) { return s.text; }).join(' '),
       formalText: (story.segments || []).map(function (s) { return s.text; }).join(' '),
       words: [],
@@ -1114,11 +1119,10 @@
       consentRef: story.consentRef || CFG.consentPolicyVersion
     };
     var saved = VTN.store.records.save(rec);
-    VTN.ui.toast(t('rec.demoDone'), 'success');
+    if (!saved.quota || saved.quota.persisted !== false) VTN.ui.toast(t('rec.demoDone'), 'success');
     close();
     VTN.router.go('recording', { tab: 'done' });
     applyQuotaWarning(saved.quota);
-    syncToServer(saved.record);
   }
 
   /* =========================================================================
@@ -1128,8 +1132,8 @@
     open: open,
     close: close,
     uploadRecord: uploadRecord,
-    savePrivateWithoutTranscript: savePrivateWithoutTranscript,
-    pickPlayableDemoStory: pickPlayableDemoStory,
+    addPrivateSave: addPrivateSave,
+    isBusy: function (id) { return busy.has(id); },
     renderPending: renderPending,
     normalizeWords: normalizeWords,
     runDemo: runDemo

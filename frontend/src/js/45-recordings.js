@@ -109,6 +109,7 @@
     main.appendChild(U.node('p', { class: 'vtn-rec-card__title', text: rec.title || t('rec.untitled') }));
 
     var meta = [U.fmtDate(rec.createdAt), U.fmtTime(rec.durationSec)];
+    if (VTN.store.records.isAudioOnly(rec)) meta.push(t('rec.noTranscript'));
     meta.push(rec.source === 'demo' ? t('rec.sourceDemo') : t('rec.sourceLive'));
     main.appendChild(U.node('p', { class: 'vtn-rec-card__meta', text: meta.join('　・　') }));
 
@@ -138,7 +139,7 @@
     else if (state === 'pending') renderPendingBody(rec, body);
     else renderDoneBody(rec, body, options);
 
-    if (VTN.recIcons && !(options && options.reviewOnly)) {
+    if (!VTN.store.records.isAudioOnly(rec) && VTN.recIcons && !(options && options.reviewOnly)) {
       body.appendChild(VTN.recIcons.build(rec.iconKey, function (key) {
         VTN.store.records.patch(rec.id, { iconKey: key });
         VTN.ui.toast(t('rec.iconSaved'), 'success');
@@ -168,12 +169,6 @@
     return audio;
   }
 
-  function isSttUnavailable(rec) {
-    if (rec && rec.errorCode === 'sttUnavailable') return true;
-    var ai = VTN.api && VTN.api.aiState ? VTN.api.aiState() : null;
-    return !!(ai && ai.data && !ai.data.stt_ready);
-  }
-
   function renderDraftBody(rec, body) {
     body.appendChild(U.node('p', { class: 'vtn-rec-desc', text: t('rec.draftBody') }));
     var audio = audioNode(rec);
@@ -181,20 +176,13 @@
     else body.appendChild(U.node('p', { class: 'vtn-rec-missing-audio', text: t('rec.audioDropped') }));
 
     var actions = U.node('div', { class: 'vtn-rec-card__actions' });
+    VTN.recorder.addPrivateSave(body, rec);
     var upload = U.node('button', { class: 'vtn-rec-card__retry', type: 'button', text: t('rec.upload') });
     upload.addEventListener('click', function () { retryUpload(rec, upload); });
     upload.disabled = !audioSource(rec);
-    actions.appendChild(upload);
-    if (isSttUnavailable(rec)) {
-      var savePrivate = U.node('button', {
-        class: 'vtn-rec-card__remove', type: 'button', text: t('rec.savePrivateNoStt')
-      });
-      savePrivate.disabled = !audioSource(rec);
-      savePrivate.addEventListener('click', function () { savePrivateRecord(rec, savePrivate); });
-      actions.appendChild(savePrivate);
-    }
     var remove = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('rec.deleteDraft') });
     remove.addEventListener('click', function () { removeRecord(rec); });
+    actions.appendChild(upload);
     actions.appendChild(remove);
     body.appendChild(actions);
   }
@@ -211,31 +199,20 @@
     else body.appendChild(U.node('p', { class: 'vtn-rec-missing-audio', text: t('rec.audioDropped') }));
 
     var actions = U.node('div', { class: 'vtn-rec-card__actions' });
+    VTN.recorder.addPrivateSave(body, rec);
     var retry = U.node('button', { class: 'vtn-rec-card__retry', type: 'button', text: t('rec.retry') });
     retry.disabled = !audioSource(rec);
     retry.addEventListener('click', function () { retryUpload(rec, retry); });
-    actions.appendChild(retry);
-    if (isSttUnavailable(rec)) {
-      var savePrivate = U.node('button', {
-        class: 'vtn-rec-card__remove', type: 'button', text: t('rec.savePrivateNoStt')
-      });
-      savePrivate.disabled = !audioSource(rec);
-      savePrivate.addEventListener('click', function () { savePrivateRecord(rec, savePrivate); });
-      actions.appendChild(savePrivate);
-    }
     var remove = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('common.delete') });
     remove.addEventListener('click', function () { removeRecord(rec); });
+    actions.appendChild(retry);
     actions.appendChild(remove);
     body.appendChild(actions);
   }
 
-  function hasTranscript(rec) {
-    return !!(rec && (String(rec.formalText || '').trim() || String(rec.rawText || '').trim()));
-  }
-
   function openSubmission(rec) {
-    if (!hasTranscript(rec)) {
-      VTN.ui.toast(t('rec.noTranscriptNote'), 'error');
+    if (VTN.store.records.isAudioOnly(rec) || !VTN.store.records.hasTranscript(rec)) {
+      VTN.ui.toast(t('rec.privateId', { id: rec.id }), 'error');
       return null;
     }
     var body = U.node('div');
@@ -341,11 +318,13 @@
 
   function renderDoneBody(rec, body, options) {
     var reviewOnly = !!(options && options.reviewOnly);
+    var audioOnly = VTN.store.records.isAudioOnly(rec);
+    var canSubmit = !audioOnly && VTN.store.records.hasTranscript(rec);
     var tags = U.node('div', { class: 'vtn-rec-card__tags' });
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: rec.source === 'demo' ? t('rec.sourceDemo') : t('rec.sourceLive') }));
     tags.appendChild(U.node('span', {
       class: 'vtn-rec-pill' + (rec.mode === 'online' ? '' : ' vtn-rec-pill--gold'),
-      text: rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline')
+      text: audioOnly ? t('rec.noTranscript') : (rec.mode === 'online' ? t('rec.modeOnline') : t('rec.modeOffline'))
     }));
     tags.appendChild(U.node('span', { class: 'vtn-rec-pill', text: U.fmtTime(rec.durationSec) }));
     tags.appendChild(U.node('span', {
@@ -353,7 +332,7 @@
       text: t('scope.label', { scope: t(VTN.SCOPE_META[VTN.store.scopeOf(rec)].labelKey) })
     }));
     if (rec.rolePlayed) tags.appendChild(U.node('span', { class: 'vtn-rec-pill vtn-rec-pill--gold', text: t('story.rolePlayed') }));
-    if (rec.reviewStatus && !(rec.reviewStatus === 'ready' && !hasTranscript(rec))
+    if (rec.reviewStatus && !(rec.reviewStatus === 'ready' && !canSubmit)
         && t('review.status.' + rec.reviewStatus) !== 'review.status.' + rec.reviewStatus) {
       tags.appendChild(U.node('span', {
         class: 'vtn-rec-pill',
@@ -362,9 +341,11 @@
     }
     body.appendChild(tags);
 
-    if (rec.audioDataURL) {
+    if (!canSubmit) {
+      body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.privateId', { id: rec.id }) }));
+    } else if (rec.audioDataURL && rec.sync !== 'synced') {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.audioLocalNote') }));
-    } else if (rec.audioDropped) {
+    } else if (rec.audioDropped && !rec.audioUrl) {
       body.appendChild(U.node('p', { class: 'vtn-rec-missing-audio', text: t('rec.audioDropped') }));
     }
 
@@ -374,8 +355,6 @@
     if (rec.formalText) {
       body.appendChild(U.node('p', { class: 'vtn-rec-subhead', text: t('rec.formalTitle') }));
       body.appendChild(U.node('p', { class: 'vtn-rec-formal', text: rec.formalText }));
-    } else if (!hasTranscript(rec)) {
-      body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noTranscriptNote') }));
     }
 
     if (rec.versions && rec.versions.length) {
@@ -419,7 +398,7 @@
       if (rec.confidenceSource !== 'provider') {
         body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.confidenceUnavailable') }));
       }
-    } else {
+    } else if (!audioOnly) {
       body.appendChild(U.node('p', { class: 'vtn-rec-note', text: t('rec.noWords') }));
     }
 
@@ -432,7 +411,7 @@
       });
       var exportBtn = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('export.one') });
       exportBtn.addEventListener('click', function () { exportRecord(rec); });
-      actions.appendChild(scopeBtn);
+      if (!audioOnly) actions.appendChild(scopeBtn);
       actions.appendChild(exportBtn);
       body.appendChild(actions);
 
@@ -441,12 +420,12 @@
       correct.addEventListener('click', function () { if (VTN.account) VTN.account.openCorrection(rec); });
       var withdraw = U.node('button', { class: 'vtn-rec-card__remove', type: 'button', text: t('story.withdraw') });
       withdraw.addEventListener('click', function () { if (VTN.account) VTN.account.openWithdraw(rec, { kind: 'record' }); });
-      actions2.appendChild(correct);
-      actions2.appendChild(withdraw);
-      body.appendChild(actions2);
+      if (!audioOnly) actions2.appendChild(correct);
+      if (rec.reviewStatus !== 'withdrawn') actions2.appendChild(withdraw);
+      if (actions2.childElementCount) body.appendChild(actions2);
     }
 
-    if (!reviewOnly && hasTranscript(rec) && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
+    if (!reviewOnly && canSubmit && (rec.reviewStatus === 'ready' || rec.reviewStatus === 'rejected')) {
       var reviewActions = U.node('div', { class: 'vtn-rec-card__actions' });
       var submit = U.node('button', {
         class: 'vtn-rec-card__retry', type: 'button', text: t('review.submit')
@@ -483,19 +462,8 @@
   /* =========================================================================
    * 3. 操作
    * ======================================================================= */
-  function savePrivateRecord(rec, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = t('rec.savingPrivate'); }
-    VTN.recorder.savePrivateWithoutTranscript(rec, {
-      onDone: function () {
-        showTab('done');
-        renderAll();
-      }
-    }).catch(function () {
-      if (btn) { btn.disabled = false; btn.textContent = t('rec.savePrivateNoStt'); }
-    });
-  }
-
   function retryUpload(rec, btn) {
+    if (VTN.recorder.isBusy(rec.id)) return;
     if (btn) { btn.disabled = true; btn.textContent = t('rec.uploading'); }
     VTN.recorder.uploadRecord(rec, {
       onDone: function (updated) {
@@ -519,7 +487,7 @@
       cancelLabelKey: 'common.cancel',
       danger: true
     }).then(function (ok) {
-      if (!ok) return;
+      if (!ok || VTN.recorder.isBusy(rec.id)) return;
       function removeLocal() {
         VTN.store.records.remove(rec.id);
         VTN.store.audit.log('record.delete', { id: rec.id, synced: rec.sync === 'synced' });
@@ -689,6 +657,16 @@
     renderAll();
     loadReviewerQueue();
     var onStore = function () { renderAll(); loadReviewerQueue(); };
+    var sttReady;
+    U.on('vtn:health', function (event) {
+      var ready = event.detail && event.detail.stt_ready;
+      if (ready === sttReady) return;
+      sttReady = ready;
+      // Health changes only affect the save choice. Don't interrupt a playing recording.
+      var records = VTN.store.records.list();
+      renderList('recListDrafts', 'emptyDrafts', records.filter(function (r) { return r.status === 'draft'; }), 'draft');
+      renderList('recListPending', 'emptyPending', records.filter(function (r) { return r.status === 'pending'; }), 'pending');
+    });
     U.on('vtn:store-changed', onStore);
     U.on('vtn:session-changed', onStore);
     window.addEventListener('storage', function (event) {
