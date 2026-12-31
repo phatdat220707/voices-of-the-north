@@ -551,7 +551,7 @@
       'settings.foot': '設定只存喺呢部裝置。正文不小於 18px、觸控目標不小於 44px。此版本只提供淺色主題。',
 
       'about.title': '關於',
-      'about.banner': '本黑客松項目收錄經授權的口述歷史訪談，並清楚標示角色扮演示範故事。',
+      'about.banner': 'The City Speaks 旨在保存經授權分享的口述歷史。目前示範採用清楚標示的樣本故事。',
       'about.positionTitle': '項目定位',
       'about.positionBody': 'The City Speaks 喺北部都會區發展入面，用生成式 AI 同適老化設計，保存新界鄉村長者嘅粵語口述歷史。目標唔係做百科，而係做一座「可以問、可以核對」的村落聲音檔案館。',
       'about.problemTitle': '問題背景',
@@ -1303,7 +1303,7 @@
       'settings.foot': '设置只存于这台设备。正文不小于 18px、触控目标不小于 44px。此版本只提供浅色主题。',
 
       'about.title': '关于',
-      'about.banner': '本黑客松项目收录经授权的口述历史访谈，并明确标注角色扮演示范故事。',
+      'about.banner': 'The City Speaks 旨在保存经授权分享的口述历史。当前演示采用清楚标注的样本故事。',
       'about.positionTitle': '项目定位',
       'about.positionBody': 'The City Speaks 在北部都会区发展中，用生成式 AI 与适老化设计，保存新界乡村长者的粤语口述历史。目标不是做百科，而是做一座「可以问、可以核对」的村落声音档案馆。',
       'about.problemTitle': '问题背景',
@@ -2055,7 +2055,7 @@
       'settings.foot': 'Settings are stored on this device only. Body text is at least 18px, touch targets at least 44px. This version is light-theme only.',
 
       'about.title': 'About',
-      'about.banner': 'This hackathon project includes authorised oral history interviews and clearly labelled role-played stories.',
+      'about.banner': 'The City Speaks is designed to preserve oral histories shared with permission. This demo uses clearly labelled sample stories.',
       'about.positionTitle': 'What this is',
       'about.positionBody': 'The City Speaks uses generative AI and age-friendly design to preserve Cantonese oral histories of rural elders in the Northern Metropolis. It is not an encyclopedia — it is a village sound archive you can question and verify.',
       'about.problemTitle': 'The problem',
