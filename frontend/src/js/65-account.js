@@ -994,7 +994,7 @@
               return copy;
             });
             var bundle = {
-              app: 'Voices of the North',
+              app: 'The City Speaks',
               version: VTN.config.version,
               exportedAt: new Date().toISOString(),
               consentPolicyVersion: VTN.config.consentPolicyVersion,

@@ -12,7 +12,8 @@
 
   var DICT = {
     'zh-HK': {
-      'app.title': 'Voices of the North・北部都會區鄉村故事館',
+      'app.brand': 'The City Speaks',
+      'app.title': 'The City Speaks・北部都會區鄉村故事館',
       'greeting.morning': '早晨，歡迎返嚟',
       'greeting.afternoon': '午安，歡迎返嚟',
       'greeting.evening': '晚上好，歡迎返嚟',
@@ -385,7 +386,7 @@
       'me.settings': '設定',
       'me.settingsSub': '語言、字級、音量、速度與無障礙',
       'me.locationNote': '故事地點以模糊範圍呈現，保護講述者私隱。',
-      'me.about': '關於 Voices of the North',
+      'me.about': '關於 The City Speaks',
       'me.visitorId': '錄音只存喺呢部裝置',
 
       'role.visitor': '訪客',
@@ -497,7 +498,7 @@
       'export.one': '匯出',
       'export.done': '已開始下載。',
       'export.noAudio': '此紀錄沒有可用音訊。',
-      'export.header': 'Voices of the North — 錄音匯出',
+      'export.header': 'The City Speaks — 錄音匯出',
       'export.time': '錄製時間',
       'export.duration': '長度',
       'export.scope': '分享範圍',
@@ -552,7 +553,7 @@
       'about.title': '關於',
       'about.banner': '本黑客松項目收錄經授權的口述歷史訪談，並清楚標示角色扮演示範故事。',
       'about.positionTitle': '項目定位',
-      'about.positionBody': 'Voices of the North（北區之聲）喺北部都會區發展入面，用生成式 AI 同適老化設計，保存新界鄉村長者嘅粵語口述歷史。目標唔係做百科，而係做一座「可以問、可以核對」的村落聲音檔案館。',
+      'about.positionBody': 'The City Speaks 喺北部都會區發展入面，用生成式 AI 同適老化設計，保存新界鄉村長者嘅粵語口述歷史。目標唔係做百科，而係做一座「可以問、可以核對」的村落聲音檔案館。',
       'about.problemTitle': '問題背景',
       'about.problemBody': '北部都會區多條鄉村面對收地、搬村同人口老化。長者嘅生活記憶往往只存在口耳相傳，一旦長者離世或搬走，地方知識就無處可尋。現有語音轉寫工具對粵語長者口音支援不足，亦少有工具願意為「答唔到」負責。',
       'about.teamTitle': '團隊',
@@ -658,7 +659,7 @@
       'era.1990s': '1990 年代',
 
       /* ---- 11.08 修復：讀屏標籤、區塊小標題、披露卡、私隱預設 ---- */
-      'app.logoAlt': 'Voices of the North 標誌',
+      'app.logoAlt': 'The City Speaks 標誌',
       'atlas.fallbackAlt': '手繪示意地圖：以虛線圓圈標示約 800 米模糊範圍，只作示意並非 GPS 定位。',
       'atlas.listModeTitle': '列表模式',
       'atlas.sceneTitle': '3D 示範書籤',
@@ -763,7 +764,8 @@
     },
 
     'zh-CN': {
-      'app.title': 'Voices of the North・北部都会区乡村故事馆',
+      'app.brand': 'The City Speaks',
+      'app.title': 'The City Speaks・北部都会区乡村故事馆',
       'greeting.morning': '早上好，欢迎回来',
       'greeting.afternoon': '午安，欢迎回来',
       'greeting.evening': '晚上好，欢迎回来',
@@ -1136,7 +1138,7 @@
       'me.settings': '设置',
       'me.settingsSub': '语言、字号、音量、速度与无障碍',
       'me.locationNote': '故事地点以模糊范围呈现，保护讲述者隐私。',
-      'me.about': '关于 Voices of the North',
+      'me.about': '关于 The City Speaks',
       'me.visitorId': '录音只存于这台设备',
 
       'role.visitor': '访客',
@@ -1248,7 +1250,7 @@
       'export.one': '导出',
       'export.done': '已开始下载。',
       'export.noAudio': '此记录没有可用音频。',
-      'export.header': 'Voices of the North — 录音导出',
+      'export.header': 'The City Speaks — 录音导出',
       'export.time': '录制时间',
       'export.duration': '长度',
       'export.scope': '分享范围',
@@ -1303,7 +1305,7 @@
       'about.title': '关于',
       'about.banner': '本黑客松项目收录经授权的口述历史访谈，并明确标注角色扮演示范故事。',
       'about.positionTitle': '项目定位',
-      'about.positionBody': 'Voices of the North（北区之声）在北部都会区发展中，用生成式 AI 与适老化设计，保存新界乡村长者的粤语口述历史。目标不是做百科，而是做一座「可以问、可以核对」的村落声音档案馆。',
+      'about.positionBody': 'The City Speaks 在北部都会区发展中，用生成式 AI 与适老化设计，保存新界乡村长者的粤语口述历史。目标不是做百科，而是做一座「可以问、可以核对」的村落声音档案馆。',
       'about.problemTitle': '问题背景',
       'about.problemBody': '北部都会区多条乡村面对收地、搬村与人口老化。长者的生活记忆往往只存在口耳相传，一旦长者离世或搬走，地方知识就无处可寻。现有语音转写工具对粤语长者口音支持不足，亦少有工具愿意为「答不到」负责。',
       'about.teamTitle': '团队',
@@ -1409,7 +1411,7 @@
       'era.1990s': '1990 年代',
 
       /* ---- 11.08 修复：读屏标签、区块小标题、披露卡、隐私预设 ---- */
-      'app.logoAlt': 'Voices of the North 标志',
+      'app.logoAlt': 'The City Speaks 标志',
       'atlas.fallbackAlt': '手绘示意图：用虚线圆圈标示约 800 米模糊范围，仅作示意并非 GPS 定位。',
       'atlas.listModeTitle': '列表模式',
       'atlas.sceneTitle': '3D 演示书签',
@@ -1514,7 +1516,8 @@
     },
 
     'en': {
-      'app.title': 'Voices of the North — Rural Story Archive',
+      'app.brand': 'The City Speaks',
+      'app.title': 'The City Speaks — Rural Story Archive',
       'greeting.morning': 'Good morning, welcome back',
       'greeting.afternoon': 'Good afternoon, welcome back',
       'greeting.evening': 'Good evening, welcome back',
@@ -1887,7 +1890,7 @@
       'me.settings': 'Settings',
       'me.settingsSub': 'Language, text size, volume, speed and accessibility',
       'me.locationNote': 'Story locations are shown as approximate areas to protect narrators.',
-      'me.about': 'About Voices of the North',
+      'me.about': 'About The City Speaks',
       'me.visitorId': 'Recordings are stored on this device only',
 
       'role.visitor': 'Visitor',
@@ -1999,7 +2002,7 @@
       'export.one': 'Export',
       'export.done': 'Download started.',
       'export.noAudio': 'This record has no audio available.',
-      'export.header': 'Voices of the North — recording export',
+      'export.header': 'The City Speaks — recording export',
       'export.time': 'Recorded at',
       'export.duration': 'Duration',
       'export.scope': 'Sharing scope',
@@ -2054,7 +2057,7 @@
       'about.title': 'About',
       'about.banner': 'This hackathon project includes authorised oral history interviews and clearly labelled role-played stories.',
       'about.positionTitle': 'What this is',
-      'about.positionBody': 'Voices of the North uses generative AI and age-friendly design to preserve Cantonese oral histories of rural elders in the Northern Metropolis. It is not an encyclopedia — it is a village sound archive you can question and verify.',
+      'about.positionBody': 'The City Speaks uses generative AI and age-friendly design to preserve Cantonese oral histories of rural elders in the Northern Metropolis. It is not an encyclopedia — it is a village sound archive you can question and verify.',
       'about.problemTitle': 'The problem',
       'about.problemBody': 'Many villages in the Northern Metropolis face land resumption, relocation and an ageing population. Elders’ memories live only in speech; when they pass away or move out, local knowledge disappears. Existing speech tools handle Cantonese elders’ accents poorly, and few tools take responsibility for saying “I don’t know”.',
       'about.teamTitle': 'Team',
@@ -2160,7 +2163,7 @@
       'era.1990s': '1990s',
 
       /* ---- 11.08 fixes: screen-reader labels, section captions, disclosure, privacy preset ---- */
-      'app.logoAlt': 'Voices of the North logo',
+      'app.logoAlt': 'The City Speaks logo',
       'atlas.fallbackAlt': 'Sketch map: dashed circles show approximate 800 m areas. Illustration only, not a GPS location.',
       'atlas.listModeTitle': 'List view',
       'atlas.sceneTitle': '3D demo bookmark',
